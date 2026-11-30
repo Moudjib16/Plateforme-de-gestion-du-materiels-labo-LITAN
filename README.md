@@ -13,7 +13,7 @@ npm run db:seed               # admin / ChangeMe123! (à changer)
 npm run dev                   # http://localhost:3000
 ```
 
-Tout en Docker : `docker compose up --build`.
+Tout en Docker : appliquer d'abord les migrations (`npm run db:migrate`), puis `docker compose up --build`. L'image ne contient pas le CLI Prisma, donc les migrations ne sont pas lancées au démarrage.
 
 ## Vérifications
 

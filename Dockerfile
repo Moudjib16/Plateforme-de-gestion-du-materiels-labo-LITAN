@@ -1,13 +1,15 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package*.json prisma/ ./
+COPY package*.json ./
 RUN npm install --no-audit --no-fund
 
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate && npm run build
+# Le schéma arrive avec TECH-02 ; tant qu'il n'existe pas, on saute la génération.
+RUN if [ -f prisma/schema.prisma ]; then npx prisma generate; fi
+RUN npm run build
 
 FROM node:22-alpine AS run
 WORKDIR /app
