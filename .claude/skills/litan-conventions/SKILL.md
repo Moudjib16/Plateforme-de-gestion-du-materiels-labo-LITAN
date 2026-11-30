@@ -16,7 +16,7 @@ src/components/ui/  primitives réutilisables (bouton, champ, tableau, badge)
 src/components/     composants métier (cartes, formulaires, filtres)
 src/lib/            logique métier : prisma, rbac, errors, services/, validation/ (Zod)
 src/auth.ts         configuration Auth.js v5
-src/middleware.ts   garde de session
+src/proxy.ts        garde de session (Next 16, ex-middleware)
 prisma/             schema.prisma, migrations, seed.ts
 docs/               ARCHITECTURE, DATA-MODEL, API-CONVENTIONS, CONTRIBUTING, adr/
 tests Vitest :      à côté des fichiers (`src/lib/rbac.test.ts`)
