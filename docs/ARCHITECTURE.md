@@ -38,7 +38,7 @@ src/
     ui/                            # primitives (Button, Input, Table, Dialog…)
     <domaine>/                     # composants propres à un domaine
   auth.ts                          # config Auth.js v5, callbacks, auth()
-  middleware.ts                    # garde de session globale
+  proxy.ts                         # garde de session globale (Next 16, ex-middleware)
   lib/
     prisma.ts                      # singleton PrismaClient
     rbac.ts                        # can(role, permission), matrice des droits

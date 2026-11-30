@@ -7,11 +7,11 @@ cp .env.example .env        # puis remplir les valeurs locales
 docker compose up -d db     # PostgreSQL sur localhost:5432
 npm install
 npx prisma migrate dev      # applique les migrations + génère le client
-npx prisma db seed          # compte admin + données de démo
+npx prisma db seed          # compte admin (mot de passe via SEED_ADMIN_PASSWORD)
 npm run dev                 # http://localhost:3000
 ```
 
-Compte de démo créé par le seed : `admin` / mot de passe affiché par la commande de seed (jamais commité).
+Compte créé par le seed : `admin` / mot de passe lu dans `SEED_ADMIN_PASSWORD` (jamais commité).
 
 Arrêt : `docker compose down`. Remise à zéro de la base : `docker compose down -v && docker compose up -d db && npx prisma migrate dev`.
 
