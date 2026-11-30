@@ -1,0 +1,22 @@
+# Documentation LITAN
+
+Index des documents techniques. Le plan Scrum (sprints, backlog, rôles) reste la référence : `LITAN – Plan de l'équipe métier (Scrum ESTIN).md` à la racine.
+
+| Document | Contenu |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Monolithe Next.js : arborescence, flux d'une requête, authentification, où vit chaque domaine |
+| [DATA-MODEL.md](DATA-MODEL.md) | Entités Prisma, relations, contraintes, enumerations et transitions d'état |
+| [API-CONVENTIONS.md](API-CONVENTIONS.md) | Contrat des route handlers : URLs, enveloppe d'erreur, validation, codes HTTP, RBAC |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, checklist de PR, binômes de relecture, migrations |
+| [adr/001-stack.md](adr/001-stack.md) | Décision 001 : choix de la stack |
+
+## Ordre de lecture
+
+1. `ARCHITECTURE.md` pour savoir où poser le code.
+2. `DATA-MODEL.md` avant toute modification du schéma Prisma.
+3. `API-CONVENTIONS.md` avant d'écrire un route handler.
+4. `CONTRIBUTING.md` avant la première PR.
+
+## Règle
+
+Un changement qui contredit un de ces documents se discute en PR : soit le code s'aligne, soit le document est amendé dans la même PR. Pas de doc morte.
