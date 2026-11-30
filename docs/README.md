@@ -9,6 +9,7 @@ Index des documents techniques. Le plan Scrum (sprints, backlog, rôles) reste l
 | [API-CONVENTIONS.md](API-CONVENTIONS.md) | Contrat des route handlers : URLs, enveloppe d'erreur, validation, codes HTTP, RBAC |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, checklist de PR, binômes de relecture, migrations |
 | [adr/001-stack.md](adr/001-stack.md) | Décision 001 : choix de la stack |
+| [conception/modele-donnees.md](conception/modele-donnees.md) | Modèle conceptuel et diagrammes de classes (avant le schéma Prisma) |
 
 ## Ordre de lecture
 

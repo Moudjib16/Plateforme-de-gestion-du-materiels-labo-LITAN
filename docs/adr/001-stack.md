@@ -14,11 +14,11 @@ La stack doit être maîtrisée par l'équipe, démarrer en une commande, et per
 
 | Couche | Choix | Version |
 | --- | --- | --- |
-| Framework | Next.js (App Router) | 15 |
+| Framework | Next.js (App Router) | 16.5 |
 | Langage | TypeScript | 5.x |
 | Base | PostgreSQL | 16 |
-| ORM | Prisma | 6.x |
-| Auth | Auth.js / NextAuth | 5 (provider Credentials) |
+| ORM | Prisma | 6.19 |
+| Auth | Auth.js / NextAuth | 5.0.0-beta.32 (provider Credentials) |
 | Style | Tailwind CSS | 4 |
 | Validation | Zod | 4.x |
 | Exécution | Docker Compose (`db` + `app`) | — |
