@@ -30,8 +30,8 @@ Codes : `200` lecture/mise à jour, `201` création (avec `Location` si possible
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "La référence existe déjà.",
-    "details": [{ "field": "reference", "message": "Déjà utilisée" }]
+    "message": "Données invalides.",
+    "details": [{ "field": "designation", "message": "Champ obligatoire" }]
   }
 }
 ```
@@ -89,7 +89,7 @@ Matrice de référence (`rbac.ts`) :
 | Signaler une panne | ✔ | ✔ | ✔ | ✔ | ✘ |
 | Gérer les interventions | ✔ | ✘ | ✘ | ✘ | ✘ |
 | Demandes internes (créer / suivre) | ✔ | ✔ | ✔ | ✔ | ✘ |
-| Valider une demande | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Faire avancer une demande (LIT-19) | ✔ | ✔ | ✘ | ✘ | ✘ |
 | Comptes, rôles, journal | ✔ | ✘ | ✘ | ✘ | ✘ |
 
 Le masquage des actions dans l'UI est un confort ; **la seule vérité est le contrôle serveur**. Une URL interdite doit renvoyer 403 même saisie à la main.
