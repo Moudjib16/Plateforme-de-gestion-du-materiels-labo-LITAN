@@ -4,6 +4,8 @@ Référence du `prisma/schema.prisma` (TECH-02). Toute modification du schéma m
 
 Conventions : clés `id` en `cuid()`, horodatages `createdAt` / `updatedAt` sur chaque table, suppression logique par `isArchived` là où l'historique l'exige, montants en `Decimal`, jamais de `float` pour l'argent.
 
+Ce document est le modèle physique de référence ; il remplace l'ébauche conceptuelle `docs/conception/modele-donnees.md` (PR #42), conservée pour les diagrammes. Écart assumé : ici l'archivage est un état (`ARCHIVED`) en plus de `isArchived`.
+
 ## Utilisateurs
 
 ```prisma
@@ -43,6 +45,7 @@ model Equipment {
   acquisitionDate DateTime?
   status         EquipmentStatus @default(AVAILABLE)
   currentUserId  String?
+  assignedTeamId String?
   isArchived     Boolean         @default(false)
   notes          String?
 }
@@ -86,7 +89,7 @@ model StockMovement {
 ```
 
 **Contraintes**
-- `quantity >= 0` : `CHECK` en base **et** vérification dans la transaction (le `CHECK` seul donne une erreur illisible).
+- `quantity >= 0` : vérifié dans la transaction ; le `CHECK` en base sera ajouté par migration (pas encore écrit).
 - Une sortie supérieure au stock est refusée (409), jamais de stock négatif.
 - Chaque entrée/sortie crée un `StockMovement` daté, dans la même transaction que la mise à jour de `Component.quantity`.
 - Seuil : `quantity <= minThreshold` déclenche l'alerte (LIT-15) — calcul à la lecture, pas de champ dénormalisé.
@@ -113,7 +116,7 @@ model Loan {
 ```
 
 **Contraintes**
-- Chevauchement interdit : aucune période `[startDate, endDate]` ne chevauche un emprunt `APPROVED` du même matériel. Vérifié dans la transaction ; en base, contrainte d'exclusion PostgreSQL (`btree_gist`) ajoutée par migration si le temps le permet.
+- Chevauchement interdit : aucune période `[startDate, endDate]` ne chevauche un emprunt `APPROVED` du même matériel. Vérifié dans la transaction (verrou `SELECT ... FOR UPDATE` sur le matériel) ; la contrainte d'exclusion `btree_gist` serait la ceinture en plus, hors périmètre pour l'instant.
 - Un invité (`GUEST`) ne peut pas créer d'emprunt.
 - Une demande ne peut pas porter sur un matériel `ASSIGNED`, `ARCHIVED` ou `BROKEN`.
 - Transitions :
@@ -173,6 +176,8 @@ model Request {
   id           String        @id @default(cuid())
   requesterId  String
   type         RequestType
+  itemLabel     String            // ce qui est demandé (libre)
+  componentId   String?           // renseigné pour un réapprovisionnement
   justification String
   quantity     Int
   status       RequestStatus @default(PENDING)
@@ -208,7 +213,7 @@ Append-only : aucune route de mise à jour/suppression. Filtres (LIT-21) sur `us
 | Règle | Où | Erreur |
 | --- | --- | --- |
 | Référence matériel unique | DB index unique | 409 |
-| Stock jamais négatif | CHECK + transaction | 409 |
+| Stock jamais négatif | transaction (CHECK à venir) | 409 |
 | Pas d'emprunts qui se chevauchent | transaction (puis exclusion) | 409 |
 | Un compte désactivé ne se connecte pas | `authorize()` | 401 |
 | 5 échecs → blocage 15 min | `authorize()` | 423 |

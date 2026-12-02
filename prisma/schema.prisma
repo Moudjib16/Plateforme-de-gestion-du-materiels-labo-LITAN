@@ -67,6 +67,7 @@ model Team {
   name       String   @unique
   isArchived Boolean  @default(false)
   users      User[]
+  equipments Equipment[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
@@ -139,6 +140,9 @@ model Equipment {
   status          EquipmentStatus @default(AVAILABLE)
   currentUserId   String?
   currentUser     User?           @relation("CurrentHolder", fields: [currentUserId], references: [id])
+  // Affectation durable à une équipe (LIT-14) ; currentUser couvre l'affectation à une personne.
+  assignedTeamId  String?
+  assignedTeam    Team?           @relation(fields: [assignedTeamId], references: [id])
   isArchived      Boolean         @default(false)
   notes           String?
 
@@ -165,6 +169,7 @@ model Component {
   entryDate    DateTime         @default(now())
   exitDate     DateTime?
   movements    StockMovement[]
+  requests     Request[]
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
@@ -247,6 +252,10 @@ model Request {
   requesterId   String
   requester     User          @relation(fields: [requesterId], references: [id])
   type          RequestType
+  // Ce qui est demandé : libellé libre, et composant visé pour un réapprovisionnement.
+  itemLabel     String
+  componentId   String?
+  component     Component?    @relation(fields: [componentId], references: [id], onDelete: SetNull)
   justification String
   quantity      Int
   status        RequestStatus @default(PENDING)
@@ -270,4 +279,6 @@ model AuditLog {
 
   @@index([userId, createdAt])
   @@index([action, createdAt])
+  // Historique d'un matériel (LIT-13) : journal filtré par entité.
+  @@index([entityType, entityId, createdAt])
 }
