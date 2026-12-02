@@ -1,0 +1,284 @@
+// LITAN — modèle de données (TECH-02). Toute modification : mettre à jour docs/DATA-MODEL.md dans la même PR.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEAM_LEAD
+  MEMBER
+  ASSOCIATE
+  GUEST
+}
+
+enum EquipmentStatus {
+  AVAILABLE
+  LOANED
+  ASSIGNED
+  MAINTENANCE
+  BROKEN
+  ARCHIVED
+}
+
+enum MovementType {
+  IN
+  OUT
+}
+
+enum LoanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  CANCELLED
+}
+
+enum InterventionType {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum InterventionStatus {
+  OPEN
+  CLOSED
+}
+
+enum RequestType {
+  NEW_EQUIPMENT
+  REPLENISHMENT
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  IN_PROGRESS
+  DELIVERED
+  REJECTED
+}
+
+model Team {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  isArchived Boolean  @default(false)
+  users      User[]
+  equipments Equipment[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model User {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  email          String   @unique
+  passwordHash   String
+  fullName       String
+  role           Role     @default(MEMBER)
+  isActive       Boolean  @default(true)
+  failedAttempts Int      @default(0)
+  lockedUntil    DateTime?
+  teamId         String?
+  team           Team?    @relation(fields: [teamId], references: [id])
+
+  currentEquipment Equipment[]     @relation("CurrentHolder")
+  loans            Loan[]          @relation("Requester")
+  validatedLoans   Loan[]          @relation("Validator")
+  stockMovements   StockMovement[]
+  interventions    Intervention[]  @relation("Reporter")
+  requests         Request[]
+  auditLogs        AuditLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  isArchived Boolean     @default(false)
+  equipments Equipment[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Location {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  isArchived Boolean     @default(false)
+  equipments Equipment[]
+  components Component[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Supplier {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  contact    String?
+  isArchived Boolean     @default(false)
+  equipments Equipment[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Equipment {
+  id              String          @id @default(cuid())
+  reference       String          @unique
+  designation     String
+  categoryId      String
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplierId      String?
+  supplier        Supplier?       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  locationId      String?
+  location        Location?       @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  acquisitionDate DateTime?
+  status          EquipmentStatus @default(AVAILABLE)
+  currentUserId   String?
+  currentUser     User?           @relation("CurrentHolder", fields: [currentUserId], references: [id])
+  // Affectation durable à une équipe (LIT-14) ; currentUser couvre l'affectation à une personne.
+  assignedTeamId  String?
+  assignedTeam    Team?           @relation(fields: [assignedTeamId], references: [id])
+  isArchived      Boolean         @default(false)
+  notes           String?
+
+  loans            Loan[]
+  interventions    Intervention[]
+  maintenancePlans MaintenancePlan[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([designation])
+}
+
+model Component {
+  id           String           @id @default(cuid())
+  name         String
+  type         String
+  quantity     Int              @default(0)
+  minThreshold Int              @default(0)
+  locationId   String?
+  location     Location?        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  entryDate    DateTime         @default(now())
+  exitDate     DateTime?
+  movements    StockMovement[]
+  requests     Request[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([name])
+}
+
+model StockMovement {
+  id          String       @id @default(cuid())
+  componentId String
+  component   Component    @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  type        MovementType
+  quantity    Int
+  date        DateTime     @default(now())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id])
+  note        String?
+
+  @@index([componentId, date])
+}
+
+model Loan {
+  id              String     @id @default(cuid())
+  equipmentId     String
+  equipment       Equipment  @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  requesterId     String
+  requester       User       @relation("Requester", fields: [requesterId], references: [id])
+  startDate       DateTime
+  endDate         DateTime
+  status          LoanStatus @default(PENDING)
+  rejectReason    String?
+  validatedById   String?
+  validatedBy     User?      @relation("Validator", fields: [validatedById], references: [id])
+  validatedAt     DateTime?
+  returnedAt      DateTime?
+  returnCondition String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([equipmentId, status, startDate, endDate])
+  @@index([requesterId])
+}
+
+model Intervention {
+  id           String             @id @default(cuid())
+  equipmentId  String
+  equipment    Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  type         InterventionType
+  status       InterventionStatus @default(OPEN)
+  date         DateTime           @default(now())
+  technician   String?
+  cost         Decimal?           @db.Decimal(10, 2)
+  result       String?
+  description  String?
+  photoUrl     String?
+  reportedById String?
+  reportedBy   User?              @relation("Reporter", fields: [reportedById], references: [id])
+  closedAt     DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([equipmentId, status])
+}
+
+model MaintenancePlan {
+  id             String    @id @default(cuid())
+  equipmentId    String
+  equipment      Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  intervalMonths Int
+  lastDoneAt     DateTime?
+  nextDueAt      DateTime
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([nextDueAt, isActive])
+}
+
+model Request {
+  id            String        @id @default(cuid())
+  requesterId   String
+  requester     User          @relation(fields: [requesterId], references: [id])
+  type          RequestType
+  // Ce qui est demandé : libellé libre, et composant visé pour un réapprovisionnement.
+  itemLabel     String
+  componentId   String?
+  component     Component?    @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  justification String
+  quantity      Int
+  status        RequestStatus @default(PENDING)
+  statusHistory Json          @default("[]")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([requesterId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  payload    Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  // Historique d'un matériel (LIT-13) : journal filtré par entité.
+  @@index([entityType, entityId, createdAt])
+}
