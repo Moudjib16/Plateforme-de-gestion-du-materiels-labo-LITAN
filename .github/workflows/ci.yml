@@ -14,14 +14,35 @@ jobs:
       AUTH_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm install
-      - run: npx prisma validate
-      - run: npx prisma generate
-      - run: npm test
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
+
+      - name: Installer les dépendances
+        if: hashFiles('package.json') != ''
+        run: npm install --no-audit --no-fund
+
+      - name: Valider le schéma Prisma
+        if: hashFiles('prisma/schema.prisma') != ''
+        run: npx prisma validate
+
+      - name: Générer le client Prisma
+        if: hashFiles('prisma/schema.prisma') != ''
+        run: npx prisma generate
+
+      - name: Tests
+        if: hashFiles('package.json') != ''
+        run: npm test
+
+      - name: Typecheck
+        if: hashFiles('package.json') != ''
+        run: npm run typecheck
+
+      - name: Lint
+        if: hashFiles('package.json') != ''
+        run: npm run lint
+
+      - name: Build
+        if: hashFiles('package.json') != ''
+        run: npm run build
