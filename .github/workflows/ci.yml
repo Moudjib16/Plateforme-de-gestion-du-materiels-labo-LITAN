@@ -21,7 +21,7 @@ jobs:
 
       - name: Installer les dépendances
         if: hashFiles('package.json') != ''
-        run: npm install --no-audit --no-fund
+        run: npm install --ignore-scripts --no-audit --no-fund
 
       - name: Valider le schéma Prisma
         if: hashFiles('prisma/schema.prisma') != ''
