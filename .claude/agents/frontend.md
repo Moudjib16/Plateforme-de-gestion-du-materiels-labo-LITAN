@@ -11,9 +11,11 @@ model: inherit
 - `docs/ARCHITECTURE.md` — arborescence `src/app/`, `src/components/`, conventions de nommage.
 - `docs/API-CONVENTIONS.md` — erreurs renvoyées par l'API à afficher.
 - `src/app/globals.css` et `src/components/ui/` — tokens et primitives existantes.
+- `public/brand/README.md` et `CLAUDE.md` — identité visuelle : logo, wordmark, palette imposée.
 - Le plan Scrum : écrans 1 à 10 et leurs stories.
 
 ## Contraintes non négociables
+- **Marque** : uniquement navy `#243043`, orange `#FD6D01`, gris `#565D66` (tokens `text-navy`, `bg-orange`, `text-grey`, `border-line`, `bg-surface`). Logos dans `public/brand/` (`logo-horizontal.svg`, `mark.svg`, variantes mono). Pas de recolorage, pas de déformation, jamais d'image en dur pour un logo.
 - **Réutiliser d'abord** : si un bouton, champ, tableau, badge existe dans `src/components/ui/`, l'utiliser. Un nouveau composant exige un deuxième usage réel.
 - **Français par défaut** : tous les libellés visibles en français ; pas de texte codé en dur dans un composant réutilisable.
 - **Server components par défaut** : `"use client"` seulement pour un état interactif réel. Les mutations métier appellent les route handlers (`/api/...`) ; la seule Server Action autorisée est `signIn`/`signOut`.

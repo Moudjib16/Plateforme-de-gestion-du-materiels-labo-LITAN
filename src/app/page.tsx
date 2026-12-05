@@ -1,19 +1,66 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+
+const modules = [
+  { title: "Inventaire", text: "Matériel, catégories, emplacements, fournisseurs.", sprint: "S1" },
+  { title: "Emprunts", text: "Demandes, validation, retours et affectations.", sprint: "S2" },
+  { title: "Maintenance", text: "Pannes, réparations, plans préventifs.", sprint: "S3" },
+  { title: "Pilotage", text: "Tableau de bord, journal, exports.", sprint: "S4" },
+];
 
 export default async function Home() {
   const session = await auth();
   if (!session) redirect("/login");
 
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 p-8">
-      <h1 className="text-2xl font-semibold">LITAN — Gestion du matériel</h1>
-      <p className="mt-2 text-zinc-600">
-        Connecté en tant que <strong>{session.user.name}</strong> ({session.user.role}).
-      </p>
-      <p className="mt-6 text-sm text-zinc-500">
-        Squelette prêt : les modules arrivent sprint par sprint (voir docs/ARCHITECTURE.md).
-      </p>
-    </main>
+    <>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <Image
+            src="/brand/logo-horizontal.svg"
+            alt="LİTAN"
+            width={128}
+            height={32}
+            priority
+            className="h-8 w-auto"
+          />
+          <span className="text-sm text-grey">Laboratoire LITAN · ESTIN</span>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
+        <p className="text-sm font-medium uppercase tracking-wide text-orange">Tableau de bord</p>
+        <h1 className="mt-1 text-3xl font-semibold text-navy">Gestion du matériel</h1>
+        <p className="mt-2 text-grey">
+          Connecté en tant que <strong className="text-navy">{session.user.name}</strong>{" "}
+          <span className="rounded bg-surface px-2 py-0.5 text-xs font-medium text-grey">
+            {session.user.role}
+          </span>
+        </p>
+
+        <section className="mt-8 grid gap-4 sm:grid-cols-2">
+          {modules.map((module) => (
+            <article key={module.title} className="rounded-xl border border-line bg-white p-5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-navy">{module.title}</h2>
+                <span className="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange">
+                  {module.sprint}
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-grey">{module.text}</p>
+            </article>
+          ))}
+        </section>
+
+        <p className="mt-8 text-sm text-grey">
+          Squelette prêt — les modules arrivent sprint par sprint. Voir{" "}
+          <code className="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-navy">
+            docs/ARCHITECTURE.md
+          </code>
+          .
+        </p>
+      </main>
+    </>
   );
 }

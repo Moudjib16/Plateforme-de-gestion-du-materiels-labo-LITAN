@@ -37,6 +37,12 @@ tests Vitest :      à côté des fichiers (`src/lib/rbac.test.ts`)
 
 La matrice vit dans `src/lib/rbac.ts` ; toute vérification serveur passe par elle.
 
+## Marque
+
+`public/brand/` est la source de vérité (voir son README et `CLAUDE.md`).
+Palette : navy `#243043`, orange `#FD6D01`, gris `#565D66` — tokens Tailwind `text-navy`, `bg-orange`, `text-grey`, `border-line`, `bg-surface`. Aucune autre couleur.
+Logo par défaut : `public/brand/logo-horizontal.svg` (mark seul : `mark.svg`, version mono sur fond sombre : `mark-mono-white.svg`). Ne pas recolorer, déformer ou espacer à moins de la hauteur du goulot de la fiole. Favicon : `src/app/icon.svg`.
+
 ## Git
 - Branches : `feat/LIT-xx-description`, `fix/LIT-xx-description`, `docs/…`, `chore/…`.
 - Commits : `type(LIT-xx): message` (`feat`, `fix`, `docs`, `test`, `chore`, `refactor`).
