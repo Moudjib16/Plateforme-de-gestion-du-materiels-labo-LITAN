@@ -109,6 +109,12 @@ La marque vit dans [`public/brand/`](public/brand/README.md) : SVG dessinés à 
 Palette unique — navy `#243043`, orange `#FD6D01`, gris `#565D66` — exposée en tokens Tailwind dans `src/app/globals.css`.
 Le favicon de l'application est `src/app/icon.svg`.
 
+## Sécurité
+
+Mots de passe bcrypt, verrouillage après 5 échecs, limite de 10 tentatives / 15 min par IP,
+cookie `httpOnly`, en-têtes de sécurité, journal des connexions.
+Détail et limites : [`docs/SECURITY.md`](docs/SECURITY.md).
+
 ## Équipe
 
 | Membre | Rôle Scrum | Domaine |
