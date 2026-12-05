@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://litan:litan@localhost:5432/litan?schema=public
+      AUTH_SECRET: ci-secret-not-used-in-production
+      AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer les dépendances
+        if: hashFiles('package.json') != ''
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Valider le schéma Prisma
+        if: hashFiles('prisma/schema.prisma') != ''
+        run: npx prisma validate
+
+      - name: Générer le client Prisma
+        if: hashFiles('prisma/schema.prisma') != ''
+        run: npx prisma generate
+
+      - name: Tests
+        if: hashFiles('package.json') != ''
+        run: npm test
+
+      - name: Typecheck
+        if: hashFiles('package.json') != ''
+        run: npm run typecheck
+
+      - name: Lint
+        if: hashFiles('package.json') != ''
+        run: npm run lint
+
+      - name: Build
+        if: hashFiles('package.json') != ''
+        run: npm run build
