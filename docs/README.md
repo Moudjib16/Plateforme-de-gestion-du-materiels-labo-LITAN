@@ -1,6 +1,6 @@
 # Documentation LITAN
 
-Index des documents techniques. Le plan Scrum (sprints, backlog, rôles) reste la référence : `LITAN – Plan de l'équipe métier (Scrum ESTIN).md` à la racine.
+Index des documents techniques. Le backlog et les sprints vivent dans les issues et milestones GitHub du dépôt.
 
 | Document | Contenu |
 | --- | --- |

@@ -11,7 +11,7 @@ Monolithe **Next.js 16 (App Router, TypeScript)**. Une seule application sert l'
 | Base | PostgreSQL 16 | Source de vérité, contraintes d'intégrité |
 | Auth | Auth.js v5, provider Credentials | Session JWT en cookie `httpOnly`, rôle porté par le token |
 | Validation | Zod | Formulaires et route handlers |
-| Exécution locale | Docker Compose | `db` (Postgres) + `app` (Next.js en dev) |
+| Exécution locale | Docker Compose | `db` (Postgres) + `app` (image de production, build multi-étapes) |
 
 ## Arborescence
 

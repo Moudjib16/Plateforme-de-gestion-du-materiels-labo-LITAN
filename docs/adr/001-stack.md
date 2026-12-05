@@ -1,6 +1,6 @@
 # ADR 001 — Stack technique
 
-- **Statut** : acceptée (Sprint 0, 30 nov. 2026)
+- **Statut** : proposée — à valider en sprint review le 7 déc. 2026
 - **Décideurs** : toute l'équipe LOTA GROUP
 - **Remplace** : néant
 
@@ -42,8 +42,9 @@ Positives :
 
 Négatives / risques :
 - Next.js App Router impose une séparation claire serveur/client ; mauvaise compréhension = erreurs d'hydratation. Mitigation : conventions d'`ARCHITECTURE.md` et revue croisée.
-- Auth.js v5 est encore jeune ; la configuration Credentials est peu documentée hors projets communautaires. Mitigation : implémentation de référence dans `src/auth.ts`, testée en S1.
-- Prisma ne gère pas les contraintes d'exclusion PostgreSQL (`btree_gist`) : le chevauchement d'emprunts est vérifié en transaction. Acceptable au volume attendu ; à durcir en base si le besoin apparaît.
+- Auth.js v5 n'est jamais sorti en stable (`5.0.0-beta.32`) et l'équipe Better Auth ne le maintient qu'en correctifs de sécurité. Mitigation : provider Credentials uniquement, implémentation de référence dans `src/auth.ts`, repli documenté sur Auth.js v4.
+- Sessions JWT : désactiver un compte ou changer un rôle ne prend effet qu'à l'expiration du token (≈30 min), sauf revérification en base dans le callback `jwt`. Assumé : les écrans d'administration préviennent que le changement n'est pas immédiat.
+- Prisma ne gère pas les contraintes d'exclusion PostgreSQL (`btree_gist`) : le chevauchement d'emprunts est vérifié en transaction avec `SELECT … FOR UPDATE` sur le matériel. Acceptable au volume attendu ; à durcir en base si le besoin apparaît.
 - Le monolithe unique couplera UI et API ; assumé, l'équipe est unique et le produit petit.
 
 ## Alternatives écartées
@@ -52,6 +53,7 @@ Négatives / risques :
 | --- | --- |
 | Django REST + React séparés | Deux langages, deux dépôts ou deux builds, un CORS et une authentification à recâbler — trop de surface pour quatre semaines. |
 | Laravel + Blade | Stack la moins maîtrisée de l'équipe ; pas de composants réactifs pour le tableau de bord. |
+| Better Auth | Alternative crédible à Auth.js, mais la doc et l'écosystème sont moins stables pour Server Components en décembre ; on garde Auth.js et on documente le repli. |
 | Supabase / Firebase | Dépendance à un service externe, alors que le déploiement est intranet fermé. |
 | SQLite | Pas de contraintes concurrentes fiables pour les emprunts ; PostgreSQL est trivial avec Compose. |
 | Server Actions uniquement | Moins universelles pour les exports et le futur mobile ; un seul mécanisme (route handlers) est plus simple à normer. |
