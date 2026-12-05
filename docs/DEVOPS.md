@@ -1,0 +1,108 @@
+# Workflow DevOps — LİTAN
+
+Comment le code passe de la branche locale à l'intranet, et ce qui doit être vert à chaque étape.
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+  A[branche feat/LIT-xx] --> B[PR vers main]
+  B --> C{CI verify}
+  C -->|rouge| D[corriger]
+  D --> C
+  C -->|vert| E[relecture binôme]
+  E -->|1 approbation| F[merge]
+  F --> G[main vert]
+  G --> H[tag vX.Y.Z]
+  H --> I[Release: image + notes]
+  I --> J[intranet HTTPS]
+```
+
+## Branches
+
+| Branche | Rôle | Durée de vie |
+| --- | --- | --- |
+| `main` | vérité, toujours verte, PR obligatoire | permanente |
+| `feat/LIT-xx-slug` | une story | le sprint |
+| `fix/LIT-xx-slug` | correctif ciblé | courte |
+| `chore/…`, `docs/…` | outillage, documentation | courte |
+
+Un commit direct sur `main` est une erreur. Une branche ne vit pas au-delà de son sprint.
+
+## Pipeline CI (`verify`)
+
+Déclenché sur chaque PR et sur `main`. Ordre :
+
+1. `npm ci` (lockfile commité)
+2. `prisma validate` + `prisma generate`
+3. `npm test` — Vitest, un test par invariant métier
+4. `npm run typecheck` — `next typegen && tsc --noEmit`
+5. `npm run lint`
+6. `npm run build`
+
+Une PR ne se merge qu'avec **`verify` vert**. Le statut de branche exigé est `verify`.
+
+## Relecture
+
+- Un autre membre approuve (binômes : Kadache ↔ Abdelmoudjib, Kara ↔ Islem, Mokrane côté fonctionnel).
+- L'auteur répond aux remarques, ne les ignore pas.
+- Modifier après approbation annule l'approbation.
+
+## Versions et releases
+
+SemVer simple : `MAJOR.MINOR.PATCH`.
+
+| Type | Exemple | Quand |
+| --- | --- | --- |
+| MAJOR | `1.0.0` | release finale du 30 déc. |
+| MINOR | `0.2.0` | fin de sprint (démo) |
+| PATCH | `0.2.1` | correctif déployé |
+
+Créer une release :
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+Le workflow `release.yml` rejoue tout le pipeline, construit l'image Docker, la pousse sur
+`ghcr.io/<owner>/<repo>:v0.2.0` (et `:latest`), puis crée la GitHub Release avec les notes générées.
+
+## Environnements
+
+| Environnement | Base | Où | Notes |
+| --- | --- | --- | --- |
+| local | Neon ou Postgres Docker | chaque machine | `.env` local, jamais commité |
+| CI | aucune base pour les tests unitaires | GitHub Actions | `prisma validate` seulement |
+| intranet | PostgreSQL du labo | serveur ESTIN | HTTPS via reverse proxy (TECH-05) |
+
+## Secrets
+
+- `.env` ignoré ; `.env.example` documente chaque variable.
+- `AUTH_SECRET` généré avec `npx auth secret`, stocké hors dépôt.
+- En CI, `GITHUB_TOKEN` suffit ; aucun secret applicatif n'est nécessaire au build.
+- Un secret qui fuit : rotation immédiate, mention au daily.
+
+## Déploiement intranet (TECH-05)
+
+1. `docker compose pull` puis `docker compose up -d`.
+2. Migrations appliquées explicitement (`npx prisma migrate deploy`), pas au démarrage du conteneur.
+3. Reverse proxy Nginx/Caddy : TLS, redirection HTTP→HTTPS, `limit_req`/`limit_conn` (DDoS applicatif).
+4. Vérifier `GET /api/health` puis parcours de connexion.
+
+## Retour arrière
+
+- Image précédente : `docker compose up -d` avec le tag N-1.
+- Base : restaurer le dump `pg_dump` quotidien (TECH-04), jamais de migration destructive sans sauvegarde.
+- Une migration déjà appliquée ne se réécrit pas : en créer une nouvelle.
+
+## Tableau de bord et cérémonies
+
+- GitHub Projects : À faire → En cours → En revue → Terminé.
+- Une carte passe « En revue » à l'ouverture de la PR, « Terminé » au merge et à la démo.
+- Daily 15 min, planning le mardi, review + rétro le lundi.
+
+## Definition of Done (rappel)
+
+Critères d'acceptation vérifiés · CI verte · PR approuvée · tests ajoutés · Chrome/Firefox/Edge ·
+interface en français · migration + `docs/DATA-MODEL.md` à jour si le schéma change.
