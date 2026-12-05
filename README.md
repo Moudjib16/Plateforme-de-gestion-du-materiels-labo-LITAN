@@ -109,6 +109,12 @@ La marque vit dans [`public/brand/`](public/brand/README.md) : SVG dessinés à 
 Palette unique — navy `#243043`, orange `#FD6D01`, gris `#565D66` — exposée en tokens Tailwind dans `src/app/globals.css`.
 Le favicon de l'application est `src/app/icon.svg`.
 
+## Workflow DevOps
+
+Branche par story, PR obligatoire, CI `verify` (tests, typecheck, lint, build) avant merge,
+tags `vX.Y.Z` qui publient une image Docker sur GHCR et une GitHub Release.
+Détail : [`docs/DEVOPS.md`](docs/DEVOPS.md).
+
 ## Sécurité
 
 Mots de passe bcrypt, verrouillage après 5 échecs, limite de 10 tentatives / 15 min par IP,
