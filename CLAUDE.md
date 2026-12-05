@@ -33,6 +33,7 @@ npm run build
 - Logos : `public/brand/` (`logo-horizontal.svg` par défaut, `mark.svg` seul, `mark-mono-white.svg` sur fond sombre). Jamais redessiner, recolorer ou déformer.
 - UI en français, accessible (labels, focus visible, contraste AA), mobile d'abord (375 px).
 - Chaque écran traite les états vide, chargement et erreur.
+- Design system complet (palette, typographie, composants, états, dark mode, équipe design) : `docs/DESIGN.md`.
 
 ## Compétences à charger
 
