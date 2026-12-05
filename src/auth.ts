@@ -74,8 +74,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
     session: ({ session, token }) => {
-      session.user.id = token.uid ?? "";
-      session.user.role = token.role ?? "GUEST";
+      session.user.id = (token.uid as string | undefined) ?? "";
+      session.user.role = (token.role as Role | undefined) ?? "GUEST";
       return session;
     },
   },
