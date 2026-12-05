@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const MAX_ATTEMPTS = 5;
@@ -67,10 +68,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return Boolean(session);
     },
     jwt: ({ token, user }) => {
-      if (user) {
-        token.uid = user.id;
-        token.role = user.role;
-      }
+      const account = user as { id?: string; role?: Role } | undefined;
+      if (account?.id) token.uid = account.id;
+      if (account?.role) token.role = account.role;
       return token;
     },
     session: ({ session, token }) => {
