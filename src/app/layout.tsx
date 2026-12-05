@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LITAN — Gestion du matériel",
-  description: "Plateforme de gestion du matériel du laboratoire LITAN",
+  title: "LİTAN — Gestion du matériel",
+  description: "Plateforme de gestion du matériel du laboratoire LITAN (ESTIN).",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

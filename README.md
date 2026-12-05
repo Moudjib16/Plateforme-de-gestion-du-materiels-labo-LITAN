@@ -1,46 +1,122 @@
-# LITAN — Plateforme de gestion du matériel
+<p align="center">
+  <img src="public/brand/logo-horizontal-tagline.svg" alt="LİTAN — Gestion du matériel" height="120">
+</p>
 
-Monolithe Next.js (App Router) + PostgreSQL + Prisma + Auth.js. Le backlog et les sprints vivent dans les issues et milestones GitHub du dépôt.
+<p align="center">
+  <a href="https://github.com/Moudjib16/Plateforme-de-gestion-du-materiels-labo-LITAN/actions/workflows/ci.yml"><img src="https://github.com/Moudjib16/Plateforme-de-gestion-du-materiels-labo-LITAN/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Next.js-16.5-243043?logo=nextdotjs&logoColor=white" alt="Next.js 16.5">
+  <img src="https://img.shields.io/badge/React-19-243043?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/PostgreSQL-16-243043?logo=postgresql&logoColor=white" alt="PostgreSQL 16">
+  <img src="https://img.shields.io/badge/Prisma-6.19-243043?logo=prisma&logoColor=white" alt="Prisma 6.19">
+  <img src="https://img.shields.io/badge/Tailwind-4-FD6D01?logo=tailwindcss&logoColor=white" alt="Tailwind 4">
+</p>
+
+**LİTAN** est la plateforme de gestion du matériel du laboratoire LITAN (ESTIN) : inventaire, stock de composants, emprunts, maintenance, demandes internes, journal et tableau de bord. Une seule application web, en français, pensée pour l'intranet du labo.
+
+Projet Scrum de l'équipe **LOTA GROUP** — quatre sprints d'une semaine, release les 29–30 décembre 2026.
+
+---
+
+## Ce que fait la plateforme
+
+| Domaine | Contenu | Sprint |
+| --- | --- | --- |
+| **Authentification** | Connexion identifiant/mot de passe, 5 rôles, verrouillage après 5 échecs, session 30 min | S1 |
+| **Inventaire** | Matériel, catégories, emplacements, fournisseurs, recherche et filtres | S1–S2 |
+| **Stock** | Composants, seuils, entrées/sorties, alerte de stock faible | S2 |
+| **Emprunts** | Demande, validation par le responsable, retour, affectation durable | S2–S3 |
+| **Maintenance** | Signalement de panne, interventions, plans préventifs, QR codes | S3 |
+| **Pilotage** | Journal des accès, tableau de bord, exports Excel/PDF | S4 |
+
+## Architecture
+
+Monolithe Next.js : le rendu et l'API vivent dans la même application, une seule base PostgreSQL.
+
+```mermaid
+flowchart LR
+  B[Navigateur] --> P[Next.js App Router]
+  P --> R[Server Components]
+  P --> A[Route handlers /api]
+  R --> S[Services src/lib/services]
+  A --> S
+  S --> Z[Zod + RBAC]
+  S --> O[(Prisma)]
+  O --> D[(PostgreSQL)]
+```
+
+- **Lectures** : Server Component → service → Prisma, sans `fetch` interne.
+- **Écritures** : formulaire → `POST/PATCH /api/<ressource>` → Zod → session + RBAC → service (transaction) → journal.
+- **Auth** : Auth.js v5, provider Credentials, JWT en cookie `httpOnly`, rôle dans le token.
+
+```
+src/
+  app/                 pages et route handlers
+    login/             connexion
+    api/auth/          Auth.js
+    api/health/        état de l'app et de la base
+  components/ui/       primitives (bouton, champ, tableau…)
+  lib/
+    prisma.ts          singleton Prisma
+    rbac.ts            matrice des rôles
+    errors.ts          enveloppe d'erreur unique
+    audit.ts           journal transactionnel
+    services/          logique métier
+    validation/        schémas Zod
+  auth.ts              configuration Auth.js
+  proxy.ts             garde de session (Next 16)
+prisma/
+  schema.prisma        modèle de données
+  migrations/          SQL versionné
+  seed.ts              données de démonstration
+docs/                  architecture, modèle, API, contribution, ADR
+public/brand/          logos, wordmark, favicon, palette
+```
+
+Détails : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/API-CONVENTIONS.md`](docs/API-CONVENTIONS.md)
 
 ## Démarrage
 
 ```bash
-cp .env.example .env          # puis renseigner AUTH_SECRET (npx auth secret)
+cp .env.example .env          # DATABASE_URL + AUTH_SECRET (npx auth secret)
 npm install
-npm run db:up                 # PostgreSQL dans Docker
-npm run db:migrate            # crée les tables
-npm run db:seed               # compte admin, mot de passe = SEED_ADMIN_PASSWORD
+npm run db:migrate            # applique les migrations
+npm run db:seed               # 5 comptes, 3 matériels, 2 composants, 1 emprunt
 npm run dev                   # http://localhost:3000
 ```
 
-Tout en Docker : appliquer d'abord les migrations (`npm run db:migrate`), puis `docker compose up --build`. L'image ne contient pas le CLI Prisma, donc les migrations ne sont pas lancées au démarrage.
+Comptes de démo : `admin`, `lead`, `member`, `associate`, `guest` (mot de passe lu dans `SEED_ADMIN_PASSWORD`).
 
-## Vérifications
+Tout en Docker : appliquer les migrations, puis `docker compose up --build`.
 
-```bash
-npm run typecheck
-npm run lint
-npm run build
-```
+### Scripts
 
-La CI (`.github/workflows/ci.yml`) exécute ces trois commandes sur chaque PR.
-
-## Documentation
-
-| Document | Contenu |
+| Commande | Rôle |
 | --- | --- |
-| `docs/ARCHITECTURE.md` | structure du code, flux, où vit chaque domaine |
-| `docs/DATA-MODEL.md` | entités, contraintes, transitions d'état |
-| `docs/API-CONVENTIONS.md` | contrat des routes, erreurs, RBAC |
-| `docs/adr/001-stack.md` | ADR stack |
-| `docs/CONTRIBUTING.md` | branches, commits, PR, DoD |
+| `npm run dev` | serveur de développement |
+| `npm run build` / `start` | build de production / serveur |
+| `npm test` | Vitest |
+| `npm run typecheck` | `next typegen && tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run db:migrate` | migration Prisma |
+| `npm run db:seed` | données de démonstration |
+| `npm run db:studio` | Prisma Studio |
 
-## Agents Claude Code
+La CI exécute validation du schéma, tests, typecheck, lint et build sur chaque PR.
 
-- `.claude/agents/` — architect, backend, frontend, reviewer, devops
-- `.claude/skills/litan-conventions/` — conventions du projet
+## Identité visuelle
 
-## Endpoints
+La marque vit dans [`public/brand/`](public/brand/README.md) : SVG dessinés à la main, aucun texte non vectorisé.
+Palette unique — navy `#243043`, orange `#FD6D01`, gris `#565D66` — exposée en tokens Tailwind dans `src/app/globals.css`.
+Le favicon de l'application est `src/app/icon.svg`.
 
-- `GET /api/health` — état de l'app et de la base
-- `/login` — connexion (identifiant / mot de passe)
+## Équipe
+
+| Membre | Rôle Scrum | Domaine |
+| --- | --- | --- |
+| Mokrane Aichour | Product Owner | priorités, tests d'acceptation, QR, sauvegardes |
+| Islem Foudi | Scrum Master | cérémonies, emprunts, demandes, notifications |
+| Kadache Ahmed Rami | Développeur, référent technique | dépôt, auth, rôles, maintenance, journal, déploiement |
+| Zerrougue Abdelmoudjib | Développeur | modèle de données, matériel, recherche, exports |
+| Kara Mohamed Mortada | Développeur, référent UX | maquettes, stock, tableau de bord, mobile |
+
+Règles de contribution : [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
