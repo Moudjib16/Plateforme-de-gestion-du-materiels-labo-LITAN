@@ -83,19 +83,21 @@ Détails : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.m
 
 Prérequis : Node.js 22 ou plus récent, et Docker Desktop (ou Docker Engine avec Compose) lancé.
 
+D'abord, créer `.env` et remplir `AUTH_SECRET`. Sans lui, Docker Compose refuse de démarrer, même la base seule :
+
 ```bash
-cp .env.example .env          # puis remplir AUTH_SECRET (commande ci-dessous)
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Coller le résultat de la deuxième commande entre les guillemets de `AUTH_SECRET=""` dans `.env`. Ensuite :
+
+```bash
 npm install
 npm run db:up                 # démarre PostgreSQL dans Docker
 npm run db:migrate            # applique les migrations
 npm run db:seed               # 5 comptes, 3 matériels, 2 composants, 1 emprunt
 npm run dev                   # http://localhost:3000
-```
-
-Pour générer `AUTH_SECRET`, lancer cette commande et coller le résultat entre les guillemets dans `.env` :
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
 Pour vérifier que tout marche, ouvrir http://localhost:3000/api/health : la page doit afficher `{"status":"ok","db":"up"}`.
@@ -123,7 +125,7 @@ docker compose up --build     # base + application sur http://localhost:3000
 | Symptôme | Cause | Solution |
 | --- | --- | --- |
 | `db:up` signale le port 5432 occupé, ou `db:migrate` échoue sur une authentification refusée | Un PostgreSQL est déjà installé sur le poste et utilise le port 5432 | Dans `.env`, mettre `POSTGRES_PORT=5433` et remplacer `localhost:5432` par `localhost:5433` dans `DATABASE_URL`, puis relancer `npm run db:up` |
-| `docker compose` affiche `AUTH_SECRET est requis` | `AUTH_SECRET` est vide dans `.env` | Le générer avec la commande ci-dessus |
+| `npm run db:up` ou `docker compose` affiche `AUTH_SECRET est requis` | `AUTH_SECRET` est vide dans `.env` (Compose le vérifie pour tout le fichier, même pour démarrer la base seule) | Le générer avec la commande du début de « Démarrage » |
 | `npm install` échoue avec `ECONNRESET` | Coupure réseau pendant le téléchargement | Relancer `npm install` |
 | `npm install` affiche un avertissement `allow-scripts` | npm 11 bloque par défaut les scripts d'installation | Rien à faire : Prisma et `tsx` fonctionnent quand même |
 
