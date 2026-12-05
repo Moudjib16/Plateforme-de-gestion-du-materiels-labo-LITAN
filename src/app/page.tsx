@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 
 const modules = [
   { title: "Inventaire", text: "Matériel, catégories, emplacements, fournisseurs.", sprint: "S1" },
@@ -25,7 +25,22 @@ export default async function Home() {
             priority
             className="h-8 w-auto"
           />
-          <span className="text-sm text-grey">Laboratoire LITAN · ESTIN</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-grey sm:inline">{session.user.name}</span>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
+            >
+              <button
+                type="submit"
+                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange hover:text-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange/40"
+              >
+                Déconnexion
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 
