@@ -2,7 +2,9 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 
-export default function LoginPage() {
+export default async function LoginPage(props: PageProps<"/login">) {
+  const { error } = await props.searchParams;
+
   async function login(formData: FormData) {
     "use server";
     try {
@@ -11,10 +13,10 @@ export default function LoginPage() {
         password: String(formData.get("password") ?? ""),
         redirectTo: "/",
       });
-    } catch (error) {
+    } catch (err) {
       // NEXT_REDIRECT est un throw attendu : ne jamais l'avaler.
-      if (error instanceof AuthError) redirect("/login?error=1");
-      throw error;
+      if (err instanceof AuthError) redirect("/login?error=1");
+      throw err;
     }
   }
 
@@ -22,6 +24,11 @@ export default function LoginPage() {
     <main className="flex flex-1 items-center justify-center px-4">
       <form action={login} className="w-full max-w-sm space-y-4 rounded-xl border p-8">
         <h1 className="text-2xl font-semibold">Connexion — LITAN</h1>
+        {error ? (
+          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            Identifiant ou mot de passe incorrect, ou compte temporairement verrouillé.
+          </p>
+        ) : null}
         <label className="block text-sm">
           Identifiant
           <input
