@@ -18,6 +18,8 @@
 
 Projet Scrum de l'équipe **LOTA GROUP** — quatre sprints d'une semaine, release les 29–30 décembre 2026.
 
+Suivi : [tableau GitHub Projects](https://github.com/users/Moudjib16/projects/2) · [sprints (milestones)](https://github.com/Moudjib16/Plateforme-de-gestion-du-materiels-labo-LITAN/milestones) · [documentation](docs/README.md)
+
 ---
 
 ## Ce que fait la plateforme
@@ -75,21 +77,57 @@ docs/                  architecture, modèle, API, contribution, ADR
 public/brand/          logos, wordmark, favicon, palette
 ```
 
-Détails : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/API-CONVENTIONS.md`](docs/API-CONVENTIONS.md)
+Détails : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) · [`docs/API-CONVENTIONS.md`](docs/API-CONVENTIONS.md) · index complet : [`docs/README.md`](docs/README.md)
 
 ## Démarrage
 
+Prérequis : Node.js 22 ou plus récent, et Docker Desktop (ou Docker Engine avec Compose) lancé.
+
+D'abord, créer `.env` et remplir `AUTH_SECRET`. Sans lui, Docker Compose refuse de démarrer, même la base seule :
+
 ```bash
-cp .env.example .env          # DATABASE_URL + AUTH_SECRET (npx auth secret)
+cp .env.example .env
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Coller le résultat de la deuxième commande entre les guillemets de `AUTH_SECRET=""` dans `.env`. Ensuite :
+
+```bash
 npm install
+npm run db:up                 # démarre PostgreSQL dans Docker
 npm run db:migrate            # applique les migrations
 npm run db:seed               # 5 comptes, 3 matériels, 2 composants, 1 emprunt
 npm run dev                   # http://localhost:3000
 ```
 
-Comptes de démo : `admin`, `lead`, `member`, `associate`, `guest` (mot de passe lu dans `SEED_ADMIN_PASSWORD`).
+Pour vérifier que tout marche, ouvrir http://localhost:3000/api/health : la page doit afficher `{"status":"ok","db":"up"}`.
 
-Tout en Docker : appliquer les migrations, puis `docker compose up --build`.
+Comptes de démo : `admin`, `lead`, `member`, `associate`, `guest`. Leur mot de passe est `SEED_ADMIN_PASSWORD` s'il est rempli dans `.env`, sinon le mot de passe de développement défini dans `prisma/seed.ts`.
+
+### Repartir d'une base propre
+
+```bash
+npm run db:reset              # efface toutes les données, réapplique les migrations, relance le seed
+```
+
+Seulement sur la base de développement : la commande supprime tout.
+
+### Tout en Docker
+
+L'image de l'application ne contient pas la CLI Prisma : les migrations et le seed se lancent depuis le poste. Faire d'abord les étapes ci-dessus jusqu'à `npm run db:seed`, puis :
+
+```bash
+docker compose up --build     # base + application sur http://localhost:3000
+```
+
+### Problèmes fréquents
+
+| Symptôme | Cause | Solution |
+| --- | --- | --- |
+| `db:up` signale le port 5432 occupé, ou `db:migrate` échoue sur une authentification refusée | Un PostgreSQL est déjà installé sur le poste et utilise le port 5432 | Dans `.env`, mettre `POSTGRES_PORT=5433` et remplacer `localhost:5432` par `localhost:5433` dans `DATABASE_URL`, puis relancer `npm run db:up` |
+| `npm run db:up` ou `docker compose` affiche `AUTH_SECRET est requis` | `AUTH_SECRET` est vide dans `.env` (Compose le vérifie pour tout le fichier, même pour démarrer la base seule) | Le générer avec la commande du début de « Démarrage » |
+| `npm install` échoue avec `ECONNRESET` | Coupure réseau pendant le téléchargement | Relancer `npm install` |
+| `npm install` affiche un avertissement `allow-scripts` | npm 11 bloque par défaut les scripts d'installation | Rien à faire : Prisma et `tsx` fonctionnent quand même |
 
 ### Scripts
 
@@ -100,8 +138,10 @@ Tout en Docker : appliquer les migrations, puis `docker compose up --build`.
 | `npm test` | Vitest |
 | `npm run typecheck` | `next typegen && tsc --noEmit` |
 | `npm run lint` | ESLint |
+| `npm run db:up` | démarre PostgreSQL dans Docker |
 | `npm run db:migrate` | migration Prisma |
 | `npm run db:seed` | données de démonstration |
+| `npm run db:reset` | efface la base de dev, réapplique les migrations et le seed |
 | `npm run db:studio` | Prisma Studio |
 
 La CI exécute validation du schéma, tests, typecheck, lint et build sur chaque PR.
