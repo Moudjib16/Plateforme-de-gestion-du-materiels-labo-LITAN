@@ -31,6 +31,11 @@ enum MovementType {
   OUT
 }
 
+enum ReturnCondition {
+  GOOD
+  BROKEN
+}
+
 enum LoanStatus {
   PENDING
   APPROVED
@@ -204,7 +209,7 @@ model Loan {
   validatedBy     User?      @relation("Validator", fields: [validatedById], references: [id])
   validatedAt     DateTime?
   returnedAt      DateTime?
-  returnCondition String?
+  returnCondition ReturnCondition?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

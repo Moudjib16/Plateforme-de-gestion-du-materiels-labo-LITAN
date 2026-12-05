@@ -110,7 +110,7 @@ model Loan {
   validatedById   String?
   validatedAt     DateTime?
   returnedAt      DateTime?
-  returnCondition String?    // état saisi au retour
+  returnCondition ReturnCondition? // état saisi au retour
   createdAt       DateTime   @default(now())
 }
 ```
@@ -128,7 +128,7 @@ PENDING ──approve──▶ APPROVED ──return──▶ RETURNED
    └──cancel──▶ CANCELLED
 ```
 
-Approbation : `Equipment.status = LOANED`, `currentUserId = requesterId`. Retour : `status = RETURNED` ; si `returnCondition = "BROKEN"` alors `Equipment.status = BROKEN` (pas de remise à disposition), sinon `AVAILABLE` et `currentUserId = null`.
+Approbation : `Equipment.status = LOANED`, `currentUserId = requesterId`. Retour : `status = RETURNED` ; si `returnCondition = BROKEN` alors `Equipment.status = BROKEN` (pas de remise à disposition), sinon `AVAILABLE` et `currentUserId = null`.
 
 ## Maintenance
 

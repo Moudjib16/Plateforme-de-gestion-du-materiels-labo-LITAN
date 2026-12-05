@@ -9,7 +9,7 @@ cp .env.example .env          # puis renseigner AUTH_SECRET (npx auth secret)
 npm install
 npm run db:up                 # PostgreSQL dans Docker
 npm run db:migrate            # crée les tables
-npm run db:seed               # admin / ChangeMe123! (à changer)
+npm run db:seed               # compte admin, mot de passe = SEED_ADMIN_PASSWORD
 npm run dev                   # http://localhost:3000
 ```
 
