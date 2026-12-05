@@ -70,8 +70,14 @@ Trois couleurs, pas une de plus.
 
 Tokens Tailwind : `text-navy`, `bg-orange`, `text-grey`, `border-line`, `bg-surface`.
 
-**Contraste** — navy sur blanc ≈ 13:1, parfait. Orange sur blanc ≈ 3:1 : à réserver aux éléments
-non textuels et aux libellés de bouton en 16 px medium ; pour du texte courant, utiliser navy.
+**Contraste (vérifié, WCAG AA)** :
+- texte `navy` sur blanc ≈ 13:1 — le défaut pour tout texte.
+- `orange` sur blanc ≈ 3:1 — éléments non textuels uniquement (trait, icône, bordure).
+- texte blanc sur orange ≈ 2,9:1 — **interdit**, même en gras et grand.
+- texte `navy` sur orange ≈ 4,7:1 — **règle du CTA** : `bg-orange text-navy`.
+- bordure de champ `grey` sur blanc ≈ 6,6:1 ; `line` (1,26:1) ne suffit pas pour délimiter un contrôle.
+- anneau de focus `navy` (13:1), jamais `orange/40` (sous 3:1).
+
 Un statut se lit par son libellé, pas seulement par sa couleur.
 
 ## Typographie
@@ -92,13 +98,13 @@ Un statut se lit par son libellé, pas seulement par sa couleur.
 
 | Composant | Règle |
 | --- | --- |
-| Bouton principal | fond `orange`, texte blanc, `font-medium`, `hover:opacity-90`, focus ring `orange/40` |
-| Bouton secondaire | bordure `line`, texte `navy`, hover bordure `orange` |
-| Champ | bordure `line`, focus `border-orange` + `ring-2 ring-orange/20`, label au-dessus, erreur dessous |
-| Carte | `border-line bg-white rounded-xl p-5` |
-| Badge | `rounded-full bg-orange/10 text-orange text-xs` pour l'attention, `bg-surface text-grey` pour le neutre |
+| Bouton principal | `h-11 bg-orange text-navy font-medium`, `hover:opacity-90`, focus ring `navy` |
+| Bouton secondaire | bordure `line`, texte `navy`, hover bordure `orange`, focus ring `navy` |
+| Champ | `h-11 border-grey`, focus `ring-2 ring-navy`, `aria-invalid:border-orange`, erreur `text-navy` dessous |
+| Carte | `border-line bg-white rounded-xl` |
+| Badge attention | `rounded-full bg-orange text-navy text-xs` ; neutre : `bg-surface text-grey` |
 | Tableau | en-tête `text-grey text-sm`, ligne `border-line`, chiffres alignés à droite |
-| Alerte | `rounded-md bg-orange/10 text-orange` + `role="alert"` |
+| Alerte | bordure gauche `border-orange`, fond `bg-orange/10`, texte `navy`, `role="alert"` |
 
 Tout composant réutilisable vit dans `src/components/ui/`. Un second usage réel avant d'abstraire.
 
@@ -108,6 +114,31 @@ Tout composant réutilisable vit dans `src/components/ui/`. Un second usage rée
 - **Chargement** : bouton désactivé avec libellé au participe (`Connexion…`), skeleton pour les listes.
 - **Erreur** : inline, en français, actionnable ; jamais d'alerte navigateur.
 - **Succès** : retour discret, le contenu à jour vaut mieux qu'un toast.
+
+## Style de référence — écran de connexion
+
+L'écran de connexion (`src/app/login/`) est la référence visuelle et technique du produit, retenue
+après une arène de 10 propositions. Toute nouvelle page reprend :
+
+- écran en deux panneaux sur ordinateur (`lg:grid-cols-2`) : à gauche panneau `bg-navy` avec
+  `logo-horizontal-mono-white.svg`, une promesse en `text-4xl` blanc et un trait orange ;
+  à droite le formulaire sur blanc, `max-w-sm` ;
+- sur mobile, bandeau navy fin avec le logo blanc, puis le formulaire ;
+- dans le panneau blanc : sur-titre orange, titre `text-2xl text-navy`, sous-titre `text-grey` ;
+- champs `h-11`, bordure `grey`, focus ring `navy`, erreur inline `text-navy` ;
+- un seul CTA orange par écran, texte navy ;
+- pied `font-mono text-xs text-grey` quand l'écran est plein cadre.
+
+Les valeurs de sécurité affichées (session, verrouillage) viennent de `src/lib/auth-policy.ts`,
+jamais recopiées en dur.
+
+## Icônes et bibliothèques
+
+- Icônes : **lucide-react** uniquement (`Eye`, `EyeOff`, `Loader2`, …), taille 16-20, `aria-hidden`
+  quand le bouton porte déjà un `aria-label`.
+- Styles : Tailwind v4 et les tokens ci-dessus. Pas de bibliothèque de composants (shadcn, MUI,
+  Chakra), pas de CSS-in-JS, pas de police supplémentaire.
+- Un composant partagé vit dans `src/components/ui/` après un deuxième usage réel.
 
 ## Mode sombre
 
