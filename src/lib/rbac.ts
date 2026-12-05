@@ -1,4 +1,5 @@
 import type { Role } from "@prisma/client";
+import { ApiError } from "./errors";
 
 // Matrice RBAC (docs/API-CONVENTIONS.md). Étendre ici, jamais dans les routes.
 export const PERMISSIONS = {
@@ -10,8 +11,10 @@ export const PERMISSIONS = {
   "loan:validate": ["ADMIN", "TEAM_LEAD"],
   "loan:return": ["ADMIN", "TEAM_LEAD"],
   "maintenance:report": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
-  "maintenance:manage": ["ADMIN"],
+  "intervention:manage": ["ADMIN"],
   "request:create": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
+  "request:validate": ["ADMIN"],
+  "request:transition": ["ADMIN", "TEAM_LEAD"],
   "audit:read": ["ADMIN"],
   "user:manage": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
@@ -22,9 +25,13 @@ export function can(role: Role | undefined, permission: Permission): boolean {
   return role !== undefined && (PERMISSIONS[permission] as readonly Role[]).includes(role);
 }
 
-/** Renvoie la permission ou lève une réponse 403 — à utiliser dans les route handlers. */
+/**
+ * Route handlers : lève une ApiError 403 (convertie par `handle`).
+ * Le périmètre « son équipe » d'un TEAM_LEAD se vérifie dans le service :
+ * la matrice ne connaît pas le contexte de la ressource.
+ */
 export function requirePermission(role: Role | undefined, permission: Permission): void {
   if (!can(role, permission)) {
-    throw Object.assign(new Error("Forbidden"), { status: 403 });
+    throw new ApiError("FORBIDDEN", 403, "Accès refusé.");
   }
 }

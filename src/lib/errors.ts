@@ -21,6 +21,10 @@ export function handle<Args extends unknown[]>(
     try {
       return await fn(...args);
     } catch (error) {
+      // redirect()/notFound() lancent des erreurs de contrôle Next : ne pas les avaler.
+      const digest = (error as { digest?: unknown })?.digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_")) throw error;
+
       if (error instanceof ApiError) {
         return NextResponse.json(
           { error: { code: error.code, message: error.message, details: error.details } },

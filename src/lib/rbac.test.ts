@@ -13,6 +13,12 @@ describe("rbac", () => {
     expect(can("TEAM_LEAD", "loan:validate")).toBe(true);
   });
 
+  it("l'administrateur et le responsable d'équipe font avancer une demande", () => {
+    expect(can("ADMIN", "request:transition")).toBe(true);
+    expect(can("TEAM_LEAD", "request:transition")).toBe(true);
+    expect(can("MEMBER", "request:transition")).toBe(false);
+  });
+
   it("seul l'administrateur gère les comptes et lit le journal", () => {
     expect(can("ADMIN", "user:manage")).toBe(true);
     expect(can("ADMIN", "audit:read")).toBe(true);
