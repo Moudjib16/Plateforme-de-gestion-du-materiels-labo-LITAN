@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { can, PERMISSIONS } from "./rbac";
+
+describe("rbac", () => {
+  it("un invité consulte le catalogue mais ne peut rien écrire", () => {
+    expect(can("GUEST", "equipment:read")).toBe(true);
+    expect(can("GUEST", "equipment:write")).toBe(false);
+    expect(can("GUEST", "loan:request")).toBe(false);
+  });
+
+  it("un membre ne valide pas les emprunts, un responsable d'équipe oui", () => {
+    expect(can("MEMBER", "loan:validate")).toBe(false);
+    expect(can("TEAM_LEAD", "loan:validate")).toBe(true);
+  });
+
+  it("seul l'administrateur gère les comptes et lit le journal", () => {
+    expect(can("ADMIN", "user:manage")).toBe(true);
+    expect(can("ADMIN", "audit:read")).toBe(true);
+    expect(can("TEAM_LEAD", "audit:read")).toBe(false);
+  });
+
+  it("un rôle absent est refusé partout", () => {
+    for (const permission of Object.keys(PERMISSIONS)) {
+      expect(can(undefined, permission as keyof typeof PERMISSIONS)).toBe(false);
+    }
+  });
+});
