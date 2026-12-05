@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Skills externes copiés tels quels (scripts CJS) : hors périmètre du lint applicatif.
+    ".claude/**",
+    "public/brand/**",
   ]),
 ]);
 
