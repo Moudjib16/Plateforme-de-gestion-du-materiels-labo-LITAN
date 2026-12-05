@@ -18,9 +18,32 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
+// Sans AUTH_SECRET, Auth.js refuse de démarrer (MissingSecret). En dev on tolère
+// un secret jetable pour que le login marche dès le premier `npm run dev`.
+const secret =
+  process.env.AUTH_SECRET ||
+  (process.env.NODE_ENV === "production" ? undefined : "litan-dev-secret-not-for-production");
+
+if (!process.env.AUTH_SECRET && process.env.NODE_ENV !== "production") {
+  console.warn("[auth] AUTH_SECRET absent — secret de développement utilisé.");
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  secret,
+  trustHost: true,
   // ~30 min d'inactivité : fenêtre réelle 25-35 min (maxAge + updateAge).
   session: { strategy: "jwt", maxAge: 30 * 60, updateAge: 5 * 60 },
+  cookies: {
+    sessionToken: {
+      name: "litan.session",
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: process.env.NODE_ENV === "production",
+      },
+    },
+  },
   pages: { signIn: "/login" },
   providers: [
     Credentials({
