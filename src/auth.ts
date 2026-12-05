@@ -5,9 +5,16 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
+
+// Limites par IP : rafale sur l'API, et surtout tentatives de connexion.
+const API_LIMIT = 120;
+const API_WINDOW_MS = 60_000;
+const LOGIN_LIMIT = 10;
+const LOGIN_WINDOW_MS = 15 * 60_000;
 
 // Hash jetable : compare même quand le compte n'existe pas, sinon la durée
 // de réponse trahit les identifiants valides.
@@ -57,10 +64,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
         const locked = Boolean(user?.lockedUntil && user.lockedUntil > new Date());
         if (!user || !user.isActive || !ok || locked) {
-          // On ne prolonge pas un verrou déjà en cours.
-          if (user && !locked) await registerFailure(user.id);
+          if (user && !locked) {
+            const nowLocked = await registerFailure(user.id);
+            auditLogin(nowLocked ? "LOGIN_LOCKED" : "LOGIN_FAILED", user.id, username);
+          } else {
+            auditLogin("LOGIN_FAILED", user?.id, username);
+          }
           return null;
         }
+
+        auditLogin("LOGIN", user.id, username);
 
         if (user.failedAttempts > 0 || user.lockedUntil) {
           await prisma.user.update({
@@ -76,6 +89,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     authorized: async ({ auth: session, request }) => {
       const { pathname } = request.nextUrl;
+      const ip = clientIp(request.headers);
+
+      if (pathname.startsWith("/api/")) {
+        const api = rateLimit(`api:${ip}`, API_LIMIT, API_WINDOW_MS);
+        if (!api.ok) return tooManyRequests(api.retryAfter);
+      }
+
+      // Connexion (formulaire ou callback Auth.js) : 10 essais / 15 min / IP.
+      const isLoginPost =
+        request.method === "POST" &&
+        (pathname === "/login" || pathname.startsWith("/api/auth/callback"));
+      if (isLoginPost) {
+        const attempt = rateLimit(`login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+        if (!attempt.ok) return tooManyRequests(attempt.retryAfter);
+      }
+
       if (pathname === "/login" || pathname.startsWith("/api/auth") || pathname.startsWith("/api/health")) {
         return true;
       }
@@ -105,13 +134,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 });
 
 // Incrément atomique : deux tentatives simultanées ne repartent pas de 0.
-async function registerFailure(userId: string) {
+async function registerFailure(userId: string): Promise<boolean> {
   await prisma.user.updateMany({
     where: { id: userId },
     data: { failedAttempts: { increment: 1 } },
   });
-  await prisma.user.updateMany({
+  const locked = await prisma.user.updateMany({
     where: { id: userId, failedAttempts: { gte: MAX_ATTEMPTS } },
     data: { failedAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) },
   });
+  return locked.count > 0;
+}
+
+// Journal LIT-21 : on n'écrit jamais le mot de passe, seulement l'identifiant tenté.
+function auditLogin(action: string, userId: string | null | undefined, username: string) {
+  void prisma.auditLog
+    .create({
+      data: {
+        userId: userId ?? null,
+        action,
+        entityType: "User",
+        entityId: userId ?? null,
+        payload: { username },
+      },
+    })
+    .catch(() => {});
 }
