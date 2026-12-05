@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="public/brand/logo-horizontal-tagline.svg" alt="LİTAN — Gestion du matériel" height="120">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-horizontal-tagline-mono-white.svg">
+    <img src="public/brand/logo-horizontal-tagline.svg" alt="LİTAN — Gestion du matériel" height="120">
+  </picture>
 </p>
 
 <p align="center">

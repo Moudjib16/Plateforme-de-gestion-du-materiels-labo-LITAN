@@ -17,6 +17,8 @@ no font, no raster, no external reference. Drop the folder in and point at it.
 | `wordmark-currentcolor.svg` | Wordmark, `currentColor` | Themed UI |
 | `logo-horizontal.svg` | Mark + wordmark, primary lockup | Default logo everywhere |
 | `logo-horizontal-tagline.svg` | Primary lockup + tagline with rules | Marketing, headers, decks |
+| `logo-horizontal-mono-white.svg` | Horizontal lockup in white, orange kept | Dark backgrounds, photos, dark README |
+| `logo-horizontal-tagline-mono-white.svg` | Tagline lockup in white | Banner on a dark background |
 | `logo-stacked.svg` | Mark above wordmark | Square and vertical spaces |
 | `favicon.svg` | Mark with a small safe margin | `<link rel="icon">` |
 | `png/` | `mark-512`, `mark-1024`, `mark-white-512`, `favicon-64`, `apple-touch-icon` (180), `logo-horizontal-1200`, `logo-horizontal-tagline-1400`, `logo-stacked-800` | Email, OG images, older platforms |
