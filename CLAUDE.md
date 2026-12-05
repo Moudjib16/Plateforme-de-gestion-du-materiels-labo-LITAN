@@ -34,6 +34,10 @@ npm run build
 - UI en français, accessible (labels, focus visible, contraste AA), mobile d'abord (375 px).
 - Chaque écran traite les états vide, chargement et erreur.
 - Design system complet (palette, typographie, composants, états, dark mode, équipe design) : `docs/DESIGN.md`.
+- **Style de référence obligatoire** : l'écran de connexion (`src/app/login/`) — en-tête logo + filet, carte `rounded-xl border-line`, champs `h-11 border-grey`, un seul CTA `bg-orange text-navy`, erreurs inline `text-navy`, pied `font-mono`. Toute nouvelle page reprend ce cadre.
+- **Icônes** : `lucide-react` uniquement (16-20 px, `aria-hidden` si le bouton a un `aria-label`). Aucune autre bibliothèque d'icônes.
+- **Bibliothèques UI** : aucune (pas de shadcn, MUI, Chakra). Tailwind v4 + tokens uniquement.
+- Refonte ou nouvel écran : arène de variantes décrite dans `AGENTS.md`, jamais une maquette unique.
 
 ## Compétences à charger
 

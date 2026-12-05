@@ -6,9 +6,10 @@ import { z } from "zod";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { AUTH_POLICY } from "@/lib/auth-policy";
 
-const MAX_ATTEMPTS = 5;
-const LOCK_MINUTES = 15;
+const MAX_ATTEMPTS = AUTH_POLICY.maxAttempts;
+const LOCK_MINUTES = AUTH_POLICY.lockMinutes;
 
 // Limites par IP : rafale sur l'API, et surtout tentatives de connexion.
 const API_LIMIT = 120;

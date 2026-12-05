@@ -31,6 +31,23 @@ refonte d'un flux, migration délicate.
 Interdits : fusionner deux propositions à moitié, copier du code d'un agent sans l'avoir lu,
 lancer une arène sur une tâche triviale (coût inutile).
 
+### Arène UI (front-end)
+
+- 10 variantes maximum, chacune dans `design/arena/vN/` (jamais dans `src/`), avec `NOTES.md`.
+- Chaque variante charge une combinaison de skills différente (`frontend-design`, `ui-ux-pro-max`,
+  `ui-styling`, `design-system`, `humanizer`, `webapp-testing`, `theme-factory`).
+- Un agent juge note sur 60 : marque, UX, accessibilité, originalité, implémentabilité, extensibilité.
+  Échec automatique : nouvelle dépendance, hex en dur, contraste AA raté, ARIA cassé.
+- La variante gagnante est appliquée dans `src/`, les autres sont supprimées ; le style est figé
+  dans `docs/DESIGN.md` (« Style de référence ») et suivi par toutes les pages suivantes.
+
+## Règles de style imposées
+
+- Lire `docs/DESIGN.md` avant tout travail front. Copier les recettes de l'écran de connexion.
+- Icônes : `lucide-react` uniquement. Bibliothèques UI : aucune.
+- Couleurs : tokens `navy`, `orange`, `grey`, `surface`, `line`. Jamais d'hex dans un composant.
+- Texte blanc sur orange interdit (2,9:1). CTA = `bg-orange text-navy`.
+
 ## Passation
 
 - Chaque agent rend : fichiers modifiés, décisions prises, ce qu'il n'a pas fait, risques.
