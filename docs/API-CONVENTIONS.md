@@ -1,0 +1,118 @@
+# Conventions d'API — LITAN
+
+Contrat unique des route handlers Next.js (`src/app/api/**`). Toute route qui s'en écarte est refusée en revue.
+
+## URLs
+
+```
+/api/<resource>             GET liste, POST création
+/api/<resource>/[id]        GET détail, PATCH mise à jour partielle, DELETE
+/api/<resource>/[id]/<action>   action métier explicite (rare)
+```
+
+Ressources : `users`, `equipment`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
+
+Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`approve`, `return`).
+
+## Réponses
+
+**Succès** — objet seul en détail, enveloppe paginée en liste :
+
+```json
+{ "items": [ ... ], "total": 42, "page": 1, "pageSize": 20 }
+```
+
+Codes : `200` lecture/mise à jour, `201` création (avec `Location` si possible), `204` suppression.
+
+**Erreur** — enveloppe unique, jamais de `{ error: "..." }` nu :
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Données invalides.",
+    "details": [{ "field": "designation", "message": "Champ obligatoire" }]
+  }
+}
+```
+
+`message` est en français (affichable tel quel) ; `code` est stable en anglais et consommé par le client.
+
+| Code | Usage |
+| --- | --- |
+| 400 | Requête malformée (JSON invalide, paramètre illisible) |
+| 401 | Pas de session |
+| 403 | Session valide, rôle insuffisant |
+| 404 | Ressource absente — **même réponse** pour une ressource d'un autre domaine protégé |
+| 409 | Conflit métier : référence en double, chevauchement d'emprunt, stock insuffisant, transition interdite |
+| 422 | Corps présent mais invalide (Zod) |
+| 423 | Compte verrouillé après échecs de connexion |
+| 500 | Bug serveur — message générique, détails dans les logs |
+
+## Validation
+
+Tout corps de requête et tout paramètre de requête passe par un schéma Zod dans `src/lib/validation/<domaine>.ts` :
+
+```ts
+export const createEquipmentSchema = z.object({
+  reference: z.string().trim().min(1).max(64),
+  designation: z.string().trim().min(1).max(255),
+  categoryId: z.string().cuid(),
+  ...
+})
+```
+
+Le handler parse, échoue en `422` avec `error.details` issu de `result.error.issues`, puis transmet **les données typées** au service. Aucun accès direct à `request.json()` hors du parse.
+
+Erreurs de service métier : lever `ApiError(code, status, message)` depuis `lib/errors.ts` et laisser un wrapper commun la convertir — les handlers ne construisent pas de `NextResponse.json` d'erreur à la main.
+
+## Authentification et RBAC
+
+Chaque handler non public commence par :
+
+```ts
+const session = await auth()
+if (!session) throw new ApiError("UNAUTHENTICATED", 401, "Session expirée.")
+if (!can(session.user.role, "equipment:write")) throw new ApiError("FORBIDDEN", 403, "Accès refusé.")
+```
+
+Matrice de référence (`rbac.ts`) :
+
+| Action | ADMIN | TEAM_LEAD | MEMBER | ASSOCIATE | GUEST |
+| --- | --- | --- | --- | --- | --- |
+| Consulter le catalogue | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Emprunter | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Valider / refuser un emprunt | ✔ | ✔ (son équipe) | ✘ | ✘ | ✘ |
+| Enregistrer un retour | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Gérer l'inventaire (matériel, catégories) | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Gérer le stock | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Signaler une panne | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Gérer les interventions | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Demandes internes (créer / suivre) | ✔ | ✔ | ✔ | ✔ | ✘ |
+| Faire avancer une demande (LIT-19) | ✔ | ✔ | ✘ | ✘ | ✘ |
+| Comptes, rôles, journal | ✔ | ✘ | ✘ | ✘ | ✘ |
+
+Le masquage des actions dans l'UI est un confort ; **la seule vérité est le contrôle serveur**. Une URL interdite doit renvoyer 403 même saisie à la main.
+
+## Listes : pagination, tri, filtres
+
+```
+GET /api/equipment?page=1&pageSize=20&sort=-createdAt
+    &search=oscillo&categoryId=...&status=AVAILABLE&locationId=...
+```
+
+- `page` ≥ 1 (défaut 1), `pageSize` ≤ 100 (défaut 20).
+- `sort` : champ Prisma, préfixe `-` pour descendant ; liste blanche par ressource (jamais de `sort` libre vers Prisma).
+- `search` : `contains` insensible à la casse sur désignation et référence.
+- Les filtres sont combinables et se traduisent en `where` Prisma dans le service, pas dans le handler.
+- L'export (LIT-24) réutilise exactement les mêmes paramètres : `/api/equipment/export?<mêmes filtres>`.
+
+## Journalisation
+
+Toute écriture métier réussie appelle `audit({ userId, action, entityType, entityId, payload })` dans la même transaction. Les lectures ne sont pas journalisées ; les connexions le sont (`LOGIN`, `LOGIN_FAILED`, `LOGIN_LOCKED`).
+
+## Textes et i18n
+
+- API : codes en anglais, messages en français.
+- UI : textes centralisés dans `src/lib/i18n/fr.ts` (et `en.ts` pour LIT-26) — aucun texte métier en dur dans un composant, sauf si LIT-26 est abandonnée.
+- Dates : ISO 8601 en API (`2026-12-05T14:30:00Z`), formatées côté UI (`dd/MM/yyyy`).
