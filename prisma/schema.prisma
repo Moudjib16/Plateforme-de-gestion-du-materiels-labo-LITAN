@@ -149,6 +149,7 @@ model Equipment {
   assignedTeamId  String?
   assignedTeam    Team?           @relation(fields: [assignedTeamId], references: [id])
   isArchived      Boolean         @default(false)
+  imageUrl        String?
   notes           String?
 
   loans            Loan[]
