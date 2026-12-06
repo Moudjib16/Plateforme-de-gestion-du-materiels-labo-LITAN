@@ -1,0 +1,68 @@
+name: Bug
+description: Signaler un comportement inattendu sur la plateforme.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Décrire un bug reproductible. Une capture d'écran et les identifiants utilisés font gagner du temps.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Ce qui ne marche pas, en une ou deux phrases.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      value: |
+        1. 
+        2. 
+        3. 
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: Comportement attendu
+    validations:
+      required: true
+
+  - type: input
+    id: actual
+    attributes:
+      label: Comportement observé
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Gravité
+      options:
+        - Bloquant
+        - Majeur
+        - Mineur
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environnement
+      description: Navigateur, système, écran (ordinateur ou mobile).
+      placeholder: Chrome 143, Windows 11, ordinateur
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte
+      description: Capture d'écran, identifiant, sprint ou numéro de PR. Facultatif.

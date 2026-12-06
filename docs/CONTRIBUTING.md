@@ -18,13 +18,14 @@ Arrêt : `docker compose down`. Remise à zéro de la base : `docker compose dow
 ## Branches
 
 ```
-main                     protégée, PR obligatoire, CI verte
-feat/LIT-07-search       une story = une branche
-fix/LIT-11-reject-motive correctif ciblé
-chore/ci                 outillage, docs, dépendances
+main                              protégée, PR obligatoire, CI verte
+feat/LIT-04-enregistrer-materiel  une story = une branche
+fix/LIT-11-motif-de-refus         correctif ciblé
+docs/DOC-05-regles-contribution   documentation
+chore/ci                          outillage, dépendances
 ```
 
-Nom : `type/LIT-<numéro>-<slug-court>`. Jamais de commit direct sur `main`. Une branche vit au plus la durée du sprint.
+Nom : `type/LIT-<numéro>-<slug-court>`. Le nom reprend toujours l'ID de l'issue et un slug lisible, par exemple `LIT-04-enregistrer-materiel`. Une branche par issue, créée depuis `main` à jour, et qui vit au plus la durée du sprint. Jamais de commit direct sur `main`.
 
 ## Commits
 
@@ -41,7 +42,7 @@ Le numéro de story dans le scope permet de relier commit ↔ issue ↔ sprint. 
 
 ## Pull request
 
-Titre : `LIT-xx · résumé court`. Corps : ce qui change, comment tester, captures si UI, `Closes #xx`.
+Titre : `LIT-xx · résumé court`. Il commence par l'ID de l'issue. Corps : ce qui change, comment tester, captures si UI, `Closes #xx` pour fermer l'issue à la fusion.
 
 Checklist (Definition of Done, cf. plan Scrum) :
 
@@ -55,6 +56,23 @@ Checklist (Definition of Done, cf. plan Scrum) :
 - [ ] Une PR relue et approuvée par le binôme
 - [ ] Captures d'écran jointes pour tout changement visuel
 - [ ] La documentation (`docs/`) est à jour si le contrat change
+
+## Suivi du tableau
+
+Le tableau GitHub Projects a quatre colonnes : À faire, En cours, En revue, Terminé. Une carte se déplace au moment de l'événement, pas avant.
+
+| Événement | Colonne |
+| --- | --- |
+| Ouverture de la branche | En cours |
+| Ouverture de la PR | En revue |
+| Fusion de la PR | Terminé |
+
+Une PR fermée sans fusion remet la carte En cours, ou À faire si le travail est abandonné.
+
+## Modèles GitHub
+
+- Issue : `User story` (`.github/ISSUE_TEMPLATE/user-story.yml`) ou `Bug` (`.github/ISSUE_TEMPLATE/bug.yml`). Les champs story, critères d'acceptation, priorité, points, sprint et responsable sont obligatoires.
+- PR : le modèle `.github/pull_request_template.md` contient la checklist de la Definition of Done. Une PR qui ne la remplit pas n'est pas relue.
 
 ## Relecture
 
