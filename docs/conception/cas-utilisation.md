@@ -98,7 +98,7 @@ flowchart LR
 | LIT-16 | Signaler une panne | Admin, Lead, Member, Associé | `maintenance:report` |
 | LIT-17 | Enregistrer les interventions | Administrateur | `intervention:manage` |
 | LIT-18 | Déclarer un besoin | Admin, Lead, Member, Associé | `request:create` |
-| LIT-19 | Suivre les demandes | Admin, Lead | `request:validate` / `request:transition` |
+| LIT-19 | Suivre les demandes | Admin (validation) ; Admin, Lead (avancement) | `request:validate` / `request:transition` — écart : LIT-19 confie la validation au responsable d'équipe (DOC-02, décision 6) |
 | LIT-20 | Étiquette QR | Administrateur (impression) ; tous (scan) | `equipment:write` / `equipment:read` |
 | LIT-21 | Consulter le journal | Administrateur | `audit:read` |
 | LIT-22 | Tableau de bord | Administrateur | Écart (`dashboard:read`) |
