@@ -23,7 +23,10 @@ services:
       - "${APP_PORT:-3000}:3000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-litan}:${POSTGRES_PASSWORD:-litan}@db:5432/${POSTGRES_DB:-litan}?schema=public
-      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET est requis, voir .env.example}
+      # Pas de :? ici : sinon `docker compose up -d db` échoue sur un dépôt frais, alors que
+      # seul le service app a besoin du secret. `src/auth.ts` refuse de démarrer en production
+      # sans AUTH_SECRET (MissingSecret), donc l'erreur reste bruyante là où elle compte.
+      AUTH_SECRET: ${AUTH_SECRET:-}
       AUTH_URL: ${AUTH_URL:-http://localhost:3000}
     depends_on:
       db:

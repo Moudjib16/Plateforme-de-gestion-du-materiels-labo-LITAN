@@ -15,6 +15,22 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # Business invariants (negative stock, overlapping loans, status transitions) need a
+    # real database. Without this service CI would be green on tests that never ran.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: litan
+          POSTGRES_PASSWORD: litan
+          POSTGRES_DB: litan
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U litan -d litan"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://litan:litan@localhost:5432/litan?schema=public
       AUTH_SECRET: ci-secret-not-used-in-production
@@ -27,19 +43,23 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Installer les dépendances
+      - name: Install dependencies
         if: hashFiles('package.json') != ''
         run: npm ci --no-audit --no-fund
 
-      - name: Valider le schéma Prisma
+      - name: Validate Prisma schema
         if: hashFiles('prisma/schema.prisma') != ''
         run: npx prisma validate
 
-      - name: Générer le client Prisma
+      - name: Generate Prisma client
         if: hashFiles('prisma/schema.prisma') != ''
         run: npx prisma generate
 
-      - name: Tests
+      - name: Apply migrations
+        if: hashFiles('prisma/migrations/**/migration.sql') != ''
+        run: npx prisma migrate deploy
+
+      - name: Test
         if: hashFiles('package.json') != ''
         run: npm test
 

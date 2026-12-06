@@ -9,6 +9,8 @@ Index des documents techniques. Le backlog et les sprints vivent dans les issues
 | [API-CONVENTIONS.md](API-CONVENTIONS.md) | Contrat des route handlers : URLs, enveloppe d'erreur, validation, codes HTTP, RBAC |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, checklist de PR, binômes de relecture, migrations |
 | [scrum.md](scrum.md) | Rôles, calendrier des sprints, cérémonies (dont le daily à 09h00), Definition of Done |
+| [DESIGN.md](DESIGN.md) | Palette, typographie, composants, états, style de référence |
+| [maquettes/](maquettes/README.md) | Maquettes des sept écrans Must (DOC-07) : contenu, largeurs, vérifications |
 | [adr/001-stack.md](adr/001-stack.md) | Décision 001 : choix de la stack |
 | [conception/modele-donnees.md](conception/modele-donnees.md) | Modèle conceptuel et diagrammes de classes (avant le schéma Prisma) |
 | [conception/roles-permissions.md](conception/roles-permissions.md) | Matrice détaillée action × rôle (LIT-01 à LIT-26) |
