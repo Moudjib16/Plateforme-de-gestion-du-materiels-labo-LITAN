@@ -12,6 +12,7 @@ Index des documents techniques. Le backlog et les sprints vivent dans les issues
 | [adr/001-stack.md](adr/001-stack.md) | Décision 001 : choix de la stack |
 | [conception/modele-donnees.md](conception/modele-donnees.md) | Modèle conceptuel et diagrammes de classes (avant le schéma Prisma) |
 | [conception/roles-permissions.md](conception/roles-permissions.md) | Matrice détaillée action × rôle (LIT-01 à LIT-26) |
+| [conception/cas-utilisation.md](conception/cas-utilisation.md) | Diagramme de cas d'utilisation Mermaid (LIT-01 à LIT-26) |
 
 ## Ordre de lecture
 
