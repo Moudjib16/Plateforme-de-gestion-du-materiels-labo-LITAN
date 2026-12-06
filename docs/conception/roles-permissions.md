@@ -145,7 +145,7 @@ Sources :
 |-------|----------------------|------|
 | LIT-01 | 1 | |
 | LIT-02 | 2–4 | |
-| LIT-03 | Toutes les lignes + section « Contrôle serveur » | Story transversale : le contrôle serveur applique la matrice à chaque action |
+| LIT-03 | Toutes les lignes + section « Conventions de lecture » (contrôle serveur) | Story transversale : le contrôle serveur applique la matrice à chaque action |
 | LIT-04 | 7 | |
 | LIT-05 | 8–9 | |
 | LIT-06 | 10 | |
