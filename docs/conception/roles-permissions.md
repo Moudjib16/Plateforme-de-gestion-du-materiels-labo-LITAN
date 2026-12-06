@@ -180,3 +180,6 @@ Sources :
    est documenté et sera corrigé côté service, hors de cette PR.
 4. **Écarts de permissions** : les lignes 12, 13, 29, 31, 34, 36–37, 38–39 réutilisent une permission
    existante ou n'ont pas de clé RBAC. Aucune permission n'est inventée ici.
+5. **Retours** : seuls ADMIN et TEAM_LEAD enregistrent un retour (matériel ou composant), y compris
+   pour un emprunt demandé par un MEMBER ou un ASSOCIATE. Règle actuelle confirmée ; à revoir si le
+   produit souhaite autoriser l'auto-retour.
