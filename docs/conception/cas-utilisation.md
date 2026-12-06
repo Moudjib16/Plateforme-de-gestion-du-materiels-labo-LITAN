@@ -42,12 +42,12 @@ flowchart LR
     UC05["LIT-05 · Modifier ou archiver un matériel"]
     UC06["LIT-06 · Gérer les référentiels"]
     UC08["LIT-08 · Tenir l'inventaire des composants"]
-    UC09["LIT-09 · Mettre à jour le stock"]
+    UC09["LIT-09 · Mettre à jour le stock (système)"]
     UC12["LIT-12 · Enregistrer un retour"]
     UC14["LIT-14 · Affecter durablement un matériel"]
     UC15["LIT-15 · Alerter sur le stock faible"]
     UC17["LIT-17 · Enregistrer les interventions"]
-    UC20["LIT-20 · Imprimer une étiquette QR"]
+    UC20["LIT-20 · Étiquette QR (impression / scan)"]
     UC21["LIT-21 · Consulter le journal"]
     UC22["LIT-22 · Consulter le tableau de bord"]
     UC23["LIT-23 · Planifier une maintenance préventive"]
@@ -70,10 +70,10 @@ flowchart LR
   end
 
   ADMIN --> UC01 & UC02 & UC03 & UC04 & UC05 & UC06 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC14 & UC15 & UC16 & UC17 & UC18 & UC19 & UC20 & UC21 & UC22 & UC23 & UC24 & UC25 & UC26
-  LEAD --> UC01 & UC03 & UC07 & UC10 & UC11 & UC13 & UC16 & UC18 & UC19 & UC25 & UC26
-  MEMBER --> UC01 & UC03 & UC07 & UC10 & UC13 & UC16 & UC18 & UC25 & UC26
-  ASSOC --> UC01 & UC03 & UC07 & UC10 & UC13 & UC16 & UC18 & UC25 & UC26
-  GUEST --> UC01 & UC03 & UC07 & UC26
+  LEAD --> UC01 & UC03 & UC07 & UC08 & UC09 & UC10 & UC11 & UC12 & UC13 & UC15 & UC16 & UC18 & UC19 & UC20 & UC25 & UC26
+  MEMBER --> UC01 & UC03 & UC07 & UC08 & UC09 & UC10 & UC13 & UC15 & UC16 & UC18 & UC20 & UC25 & UC26
+  ASSOC -.->|mêmes droits que MEMBER| MEMBER
+  GUEST --> UC01 & UC03 & UC07 & UC20 & UC26
 ```
 
 ## Couverture des user stories
@@ -87,8 +87,8 @@ flowchart LR
 | LIT-05 | Modifier ou archiver un matériel | Administrateur | `equipment:write` |
 | LIT-06 | Gérer les référentiels | Administrateur | `equipment:write` |
 | LIT-07 | Rechercher et filtrer | Tous | `equipment:read` |
-| LIT-08 | Tenir l'inventaire des composants | Administrateur | `stock:read` / `stock:write` |
-| LIT-09 | Mettre à jour le stock | Administrateur | `loan:request` / `loan:return` (service) |
+| LIT-08 | Tenir l'inventaire des composants | Administrateur (gestion) ; Admin, Lead, Member, Associé (consultation) | `stock:read` / `stock:write` |
+| LIT-09 | Mettre à jour le stock | Système (emprunt : Admin, Lead, Member, Associé ; retour : Admin, Lead) | `loan:request` / `loan:return` (service) |
 | LIT-10 | Demander un emprunt | Admin, Lead, Member, Associé | `loan:request` |
 | LIT-11 | Valider ou refuser un emprunt | Admin, Lead (son équipe) | `loan:validate` |
 | LIT-12 | Enregistrer un retour | Admin, Lead | `loan:return` |
@@ -113,3 +113,4 @@ flowchart LR
 - **Scan QR** : le scan d'une étiquette (LIT-20) ouvre la fiche du matériel après authentification. L'invité accède à la fiche en lecture seule.
 - **Invité en lecture seule** : `GUEST` ne voit que le catalogue, la recherche et la fiche QR. Il n'a **pas** accès à l'historique (LIT-13), réservé aux rôles authentifiés.
 - **Cas transverses** : les cas partagés par tous les acteurs sont regroupés une seule fois (groupe « Transverse ») pour éviter de dupliquer les mêmes nœuds sous chaque acteur.
+- **Généralisation d'acteurs** : ASSOCIATE hérite des droits de MEMBER dans la matrice actuelle ; la flèche en pointillés évite de dupliquer les mêmes liens et allège le diagramme. La table de couverture reste la référence détaillée.
