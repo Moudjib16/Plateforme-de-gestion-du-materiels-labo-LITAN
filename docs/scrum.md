@@ -30,6 +30,8 @@ Tout le monde développe. Le Product Owner et le Scrum Master gardent une charge
 | Sprint 4 | 22 → 28 décembre 2026 | tableau de bord, journal, exports, mobile, sauvegarde, déploiement HTTPS |
 | Release | 29 → 30 décembre 2026 | corrections, démo finale, rétrospective |
 
+Le Sprint 0 tient en une journée, comme dans le plan. Le milestone GitHub « Sprint 0 » regroupe les tâches de mise en place (DOC-xx, TECH-xx) et a pour échéance le 6 décembre : ces tâches se terminent en parallèle du Sprint 1, sans décaler son calendrier.
+
 Échéance ferme : **31 décembre 2026**. Si le temps manque, on retire d'abord les stories Could, jamais une Must.
 
 ## Cérémonies
