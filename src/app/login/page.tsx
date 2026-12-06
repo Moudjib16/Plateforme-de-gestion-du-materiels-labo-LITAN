@@ -48,6 +48,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
           className="h-9 w-auto"
         />
         <div>
+          {/* Panneau navy : l'orange y passe AA (≈5:1). Le navy y serait illisible. */}
           <p className="text-sm font-medium uppercase tracking-wide text-orange">
             Plateforme interne
           </p>
