@@ -92,6 +92,8 @@ Matrice de référence (`rbac.ts`) :
 | Faire avancer une demande (LIT-19) | ✔ | ✔ | ✘ | ✘ | ✘ |
 | Comptes, rôles, journal | ✔ | ✘ | ✘ | ✘ | ✘ |
 
+Matrice détaillée : [conception/roles-permissions.md](conception/roles-permissions.md).
+
 Le masquage des actions dans l'UI est un confort ; **la seule vérité est le contrôle serveur**. Une URL interdite doit renvoyer 403 même saisie à la main.
 
 ## Listes : pagination, tri, filtres
