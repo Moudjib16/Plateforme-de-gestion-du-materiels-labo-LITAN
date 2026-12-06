@@ -5,6 +5,7 @@
   </picture>
 </p>
 
+
 <p align="center">
   <a href="https://github.com/Moudjib16/Plateforme-de-gestion-du-materiels-labo-LITAN/actions/workflows/ci.yml"><img src="https://github.com/Moudjib16/Plateforme-de-gestion-du-materiels-labo-LITAN/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Next.js-16.5-243043?logo=nextdotjs&logoColor=white" alt="Next.js 16.5">
