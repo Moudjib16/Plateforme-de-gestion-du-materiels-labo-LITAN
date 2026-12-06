@@ -18,12 +18,32 @@ Arrêt : `docker compose down`. Remise à zéro de la base : `docker compose dow
 ## Branches
 
 ```
-main                              protégée, PR obligatoire, CI verte
+main                              PR obligatoire, CI verte
 feat/LIT-04-enregistrer-materiel  une story = une branche
 fix/LIT-11-motif-de-refus         correctif ciblé
 docs/DOC-05-regles-contribution   documentation
 chore/ci                          outillage, dépendances
 ```
+
+**Protection de branche : non activable sur ce dépôt.** GitHub refuse la protection et les
+rulesets sur un dépôt privé au plan gratuit (`403 : Upgrade to GitHub Pro or make this
+repository public`). La règle « jamais de commit direct sur `main` » reste donc une
+convention d'équipe, pas un contrôle technique. Trois façons de la rendre réelle, à trancher
+par le référent technique : rendre le dépôt public, passer le dépôt en GitHub Pro, ou
+ajouter un workflow qui échoue sur un push direct :
+
+```yaml
+on: push
+jobs:
+  no-direct-push:
+    if: github.ref == 'refs/heads/main' && github.event.created == false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::Push direct sur main refusé, ouvrir une PR." && exit 1
+```
+
+Tant que ce n'est pas tranché, la relecture de binôme reste le seul garde-fou : aucune PR
+ne se merge sans une approbation.
 
 Nom : `type/<ID>-<slug-court>`, où `<ID>` est l'ID de l'issue : `LIT-xx` pour une user story, `DOC-xx` pour la documentation, `TECH-xx` pour une tâche technique. Le nom reprend toujours cet ID et un slug lisible, par exemple `feat/LIT-04-enregistrer-materiel` ou `docs/DOC-05-regles-contribution`. Une branche par issue, créée depuis `main` à jour, et qui vit au plus la durée du sprint. Jamais de commit direct sur `main`.
 
