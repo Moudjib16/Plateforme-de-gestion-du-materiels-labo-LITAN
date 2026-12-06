@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LİTAN · Maquettes des écrans Must (DOC-07)</title>
+<link rel="icon" href="../../public/brand/favicon.svg" type="image/svg+xml">
+<!--
+  DOC-07 — maquettes des écrans 1 à 7 (toutes les stories Must).
+  Ouvrir ce fichier depuis le dépôt : les logos sont chargés en relatif depuis public/brand/.
+  Tokens et recettes : docs/DESIGN.md. Aucune valeur de couleur hors du bloc :root.
+-->
+<style>
+  :root {
+    --navy: #243043;
+    --orange: #fd6d01;
+    --grey: #565d66;
+    --surface: #f5f6f8;
+    --line: #e2e5ea;
+    --white: #ffffff;
+    --sans: ui-sans-serif, system-ui, "Segoe UI", Arial, Helvetica, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --r-md: 6px;
+    --r-xl: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--navy);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* ---------- barre d'outils (hors maquette) ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 16px;
+    background: var(--navy);
+    border-bottom: 2px solid var(--orange);
+  }
+  .toolbar img { height: 22px; width: auto; margin-right: 8px; }
+  .toolbar button {
+    font: inherit; font-size: 13px;
+    padding: 6px 10px;
+    color: var(--white);
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: var(--r-md);
+    cursor: pointer;
+  }
+  .toolbar button:hover { border-color: var(--orange); }
+  .toolbar button[aria-pressed="true"] {
+    background: var(--orange); color: var(--navy); border-color: var(--orange); font-weight: 600;
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .hint { font-family: var(--mono); font-size: 12px; color: rgba(255,255,255,.6); }
+
+  /* ---------- mise en page ---------- */
+  main { padding: 24px 16px 64px; }
+  .screen { display: none; }
+  .screen[data-active] { display: block; }
+
+  .screen-head {
+    max-width: 1100px; margin: 0 auto 12px;
+  }
+  .screen-head .kicker {
+    margin: 0; padding-left: 8px; font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+    color: var(--navy); border-left: 3px solid var(--orange);
+  }
+  /* Orange sur blanc = 2,85:1 : jamais pour du texte, seul le filet porte l'accent. */
+  /* Orange sur blanc = 2,85:1 : l'accent passe par le filet, jamais par le texte. */
+  .screen-head h1 { margin: 4px 0 6px; font-size: 24px; font-weight: 600; }
+  .screen-head .meta {
+    margin: 0; font-family: var(--mono); font-size: 12px; color: var(--grey);
+  }
+
+  .frame {
+    max-width: 1100px; margin: 0 auto;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+  body[data-width="mobile"] .frame { width: 375px; max-width: 100%; }
+  body[data-width="mobile"] .desk-only { display: none !important; }
+  body[data-width="desktop"] .mob-only { display: none !important; }
+
+  /* ---------- chrome de l'application ---------- */
+  .appbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .appbar img { height: 26px; width: auto; }
+  .appbar .who { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .role-chip {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--grey);
+  }
+
+  .body { display: flex; min-height: 380px; }
+  .side {
+    flex: 0 0 200px; padding: 12px; border-right: 1px solid var(--line); background: var(--surface);
+  }
+  .side a {
+    display: block; padding: 8px 10px; border-radius: var(--r-md);
+    color: var(--navy); text-decoration: none; font-size: 13px;
+  }
+  .side a + a { margin-top: 2px; }
+  .side a[aria-current="page"] { background: var(--white); border: 1px solid var(--line); font-weight: 600; }
+  .side .group {
+    margin: 14px 4px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--grey);
+  }
+
+  .content { flex: 1; padding: 20px; min-width: 0; }
+
+  /* ---------- blocs ---------- */
+  .page-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .page-head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  .page-head p { margin: 2px 0 0; color: var(--grey); font-size: 13px; }
+  .page-head .actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .card {
+    background: var(--white); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 16px;
+  }
+  .card + .card { margin-top: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .card .sub { margin: -8px 0 12px; color: var(--grey); font-size: 12px; }
+
+  .grid { display: grid; gap: 12px; }
+  .grid.two { grid-template-columns: 1fr 1fr; }
+  .grid.three { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid.two, .grid.three { grid-template-columns: 1fr; } }
+
+  /* ---------- formulaires ---------- */
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .field label { font-size: 13px; font-weight: 500; }
+  .field .req { color: var(--navy); font-weight: 700; }
+  .field input, .field select, .field textarea {
+    font: inherit; color: var(--navy);
+    width: 100%; min-width: 0;
+    height: 44px; padding: 0 10px;
+    background: var(--white);
+    border: 1px solid var(--grey); border-radius: var(--r-md);
+  }
+  .field textarea { height: 84px; padding: 10px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy);
+  }
+  .field .help { font-size: 12px; color: var(--grey); }
+  .field .err { font-size: 12px; color: var(--navy); font-weight: 500; }
+  .field[data-invalid] input { border-color: var(--orange); box-shadow: none; }
+
+  .btn {
+    font: inherit; font-size: 13px; font-weight: 500;
+    height: 44px; padding: 0 16px;
+    border-radius: var(--r-md); border: 1px solid transparent;
+    background: var(--orange); color: var(--navy); cursor: pointer;
+  }
+  .btn:hover { opacity: .9; }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--navy); }
+  .btn.secondary { background: var(--white); border-color: var(--line); color: var(--navy); }
+  .btn.secondary:hover { border-color: var(--orange); opacity: 1; }
+  .btn.small { height: 32px; padding: 0 10px; font-size: 12px; }
+  .btn[disabled] { opacity: .55; cursor: not-allowed; }
+
+  /* ---------- tableaux ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; font-size: 12px; font-weight: 600; color: var(--grey);
+    padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  tbody td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .ref { font-family: var(--mono); font-size: 12px; color: var(--grey); }
+
+  /* ---------- statuts ---------- */
+  .pill {
+    display: inline-block; font-size: 12px; font-weight: 500;
+    padding: 2px 8px; border-radius: 999px;
+    background: var(--surface); color: var(--grey); border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .pill.warn { background: var(--orange); color: var(--navy); border-color: var(--orange); }
+  .pill.info { background: var(--white); color: var(--navy); border-color: var(--grey); }
+
+  .alert {
+    border: 1px solid var(--line); border-left: 3px solid var(--orange);
+    background: var(--surface); color: var(--navy);
+    border-radius: var(--r-md); padding: 10px 12px; font-size: 13px;
+  }
+  .alert strong { font-weight: 600; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .filters .field { margin-bottom: 0; flex: 1 1 160px; }
+  .filters .btn { flex: 0 0 auto; }
+
+  .empty {
+    padding: 28px 16px; text-align: center; color: var(--grey);
+    border: 1px dashed var(--line); border-radius: var(--r-xl); background: var(--white);
+  }
+  .empty strong { display: block; color: var(--navy); margin-bottom: 4px; }
+
+  .qr {
+    width: 108px; height: 108px; display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: repeating-conic-gradient(var(--navy) 0 25%, var(--white) 0 50%) 0 0 / 12px 12px;
+    color: var(--white); font-family: var(--mono); font-size: 10px; text-align: center;
+  }
+  .qr span { background: var(--white); color: var(--grey); padding: 2px 4px; border-radius: 3px; }
+
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; font-size: 13px; }
+  .kv dt { color: var(--grey); }
+  .kv dd { margin: 0; }
+
+  .foot {
+    margin: 12px auto 0; max-width: 1100px;
+    font-family: var(--mono); font-size: 11px; color: var(--grey);
+  }
+  .note {
+    max-width: 1100px; margin: 0 auto 12px;
+    border-left: 3px solid var(--orange); background: var(--white);
+    border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    border-radius: var(--r-md); padding: 10px 12px; font-size: 13px;
+  }
+  .note b { font-weight: 600; }
+  .note code { font-family: var(--mono); font-size: 12px; }
+
+  /* --- mesures : correction des débordements relevés à 360 / 665 / 985 px --- */
+  .tbl { overflow-x: auto; margin: 0 -2px; }
+  .tbl table { min-width: 520px; }
+
+  @media (max-width: 860px) {
+    .auth-split { grid-template-columns: 1fr !important; min-height: 0 !important; }
+    .auth-split > div:first-child { padding: 24px 20px !important; }
+    .auth-split > div:first-child p:nth-of-type(2) { font-size: 22px !important; }
+  }
+
+  @media (max-width: 720px) {
+    .body .side { display: none !important; }
+    .content { padding: 16px 12px; }
+    .page-head { flex-wrap: wrap; }
+    .page-head .actions { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    .page-head .actions .btn { flex: 1 1 auto; }
+    main { padding: 16px 8px 48px; }
+    .screen-head h1 { font-size: 20px; }
+  }
+
+  /* Les grilles et les cartes ne doivent jamais s'élargir au-delà de leur colonne :
+     sans min-width:0, un champ de saisie impose sa largeur intrinsèque. */
+  .grid > *, .body > *, .content > *, .card, .page-head > * { min-width: 0; }
+  .card { overflow-wrap: anywhere; }
+</style>
+</head>
+<body data-width="desktop">
+
+<header class="toolbar">
+  <img src="../../public/brand/logo-horizontal-mono-white.svg" alt="LİTAN">
+  <button type="button" data-screen="1" aria-pressed="true">1 · Connexion</button>
+  <button type="button" data-screen="2" aria-pressed="false">2 · Comptes</button>
+  <button type="button" data-screen="3" aria-pressed="false">3 · Catalogue</button>
+  <button type="button" data-screen="4" aria-pressed="false">4 · Matériel</button>
+  <button type="button" data-screen="5" aria-pressed="false">5 · Fiche</button>
+  <button type="button" data-screen="6" aria-pressed="false">6 · Stock</button>
+  <button type="button" data-screen="7" aria-pressed="false">7 · Emprunts</button>
+  <span class="spacer"></span>
+  <button type="button" id="w-desktop" aria-pressed="true">Bureau</button>
+  <button type="button" id="w-mobile" aria-pressed="false">Mobile 375</button>
+  <span class="hint">DOC-07</span>
+</header>
+
+<main>
+
+  <!-- ============ 1. Connexion (LIT-01) ============ -->
+  <section class="screen" id="scr-1" data-active>
+    <div class="screen-head">
+      <p class="kicker">Écran 1</p>
+      <h1>Connexion</h1>
+      <p class="meta">LIT-01 · livré en S1 · src/app/login/</p>
+    </div>
+    <p class="note">
+      <b>Déjà en production interne.</b> La maquette reprend l'écran existant : elle sert de référence
+      de style pour les six autres. Un seul CTA orange, texte navy, erreur inline en navy.
+    </p>
+    <div class="frame">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; min-height: 460px;" class="auth-split">
+        <div style="background:var(--navy); color:var(--white); padding:40px 32px; display:flex; flex-direction:column; justify-content:space-between;">
+          <img src="../../public/brand/logo-horizontal-mono-white.svg" alt="LİTAN" style="height:34px; width:auto;">
+          <div>
+            <p style="margin:0; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--orange);">Plateforme interne</p>
+            <p style="margin:10px 0 0; font-size:30px; font-weight:600; line-height:1.2;">Le matériel du labo,<br>sans friction.</p>
+            <div style="height:2px; width:64px; background:var(--orange); margin:18px 0;"></div>
+            <p style="margin:0; font-size:13px; color:rgba(255,255,255,.72); max-width:280px;">Inventaire, emprunts, stock et maintenance du laboratoire LITAN, au même endroit.</p>
+          </div>
+          <p style="margin:0; font-family:var(--mono); font-size:11px; color:rgba(255,255,255,.5);">ESTIN · LOTA GROUP</p>
+        </div>
+        <div style="padding:40px 32px; display:flex; flex-direction:column; justify-content:center;">
+          <p class="kicker" style="margin:0; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--navy); padding-left:8px; border-left:3px solid var(--orange);">Connexion</p>
+          <h2 style="margin:6px 0 4px; font-size:22px; font-weight:600;">Accéder à la plateforme</h2>
+          <p style="margin:0 0 20px; color:var(--grey); font-size:13px;">Utilisez l'identifiant fourni par l'administrateur.</p>
+          <div class="field">
+            <label for="m-user">Identifiant</label>
+            <input id="m-user" value="k.mortada" autocomplete="username">
+          </div>
+          <div class="field" data-invalid>
+            <label for="m-pass">Mot de passe</label>
+            <input id="m-pass" type="password" value="........" autocomplete="current-password" aria-invalid="true">
+            <p class="err">Identifiant ou mot de passe incorrect. Après 5 échecs, le compte est bloqué 15 minutes.</p>
+          </div>
+          <button class="btn" type="button">Se connecter</button>
+          <p style="margin:16px 0 0; font-family:var(--mono); font-size:11px; color:var(--grey);">Session fermée après 30 min d'inactivité.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Comptes et rôles (LIT-02, LIT-03) ============ -->
+  <section class="screen" id="scr-2">
+    <div class="screen-head">
+      <p class="kicker">Écran 2</p>
+      <h1>Gestion des comptes et des rôles</h1>
+      <p class="meta">LIT-02, LIT-03 · administrateur uniquement · user:manage</p>
+    </div>
+    <p class="note">
+      <b>Décision à valider.</b> Changer un rôle ne prend effet qu'à l'expiration du jeton (≈ 30 min).
+      L'écran l'affiche en clair au lieu de laisser croire à une application immédiate.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>M. Aichour</span><span class="role-chip">Administrateur</span></div>
+      </div>
+      <div class="body">
+        <nav class="side desk-only">
+          <div class="group">Pilotage</div>
+          <a href="#" aria-current="page">Comptes et rôles</a>
+          <a href="#">Journal des actions</a>
+          <div class="group">Matériel</div>
+          <a href="#">Catalogue</a>
+          <a href="#">Stock des composants</a>
+          <a href="#">Emprunts</a>
+        </nav>
+        <div class="content">
+          <div class="page-head">
+            <div>
+              <h2>Comptes</h2>
+              <p>14 comptes · 3 administrateurs · 11 membres</p>
+            </div>
+            <div class="actions">
+              <button class="btn" type="button">Nouveau compte</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Créer un compte</h3>
+            <div class="grid three">
+              <div class="field">
+                <label for="c-id">Identifiant <span class="req">*</span></label>
+                <input id="c-id" placeholder="i.foudi">
+                <p class="help">Unique, sans espace.</p>
+              </div>
+              <div class="field">
+                <label for="c-mail">Email <span class="req">*</span></label>
+                <input id="c-mail" type="email" placeholder="prenom.nom@estin.dz">
+              </div>
+              <div class="field">
+                <label for="c-role">Rôle <span class="req">*</span></label>
+                <select id="c-role">
+                  <option>Membre permanent</option>
+                  <option>Responsable d'équipe</option>
+                  <option>Membre associé</option>
+                  <option>Invité</option>
+                  <option>Administrateur</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" data-invalid>
+              <label for="c-id2">Identifiant <span class="req">*</span></label>
+              <input id="c-id2" value="k.mortada" aria-invalid="true">
+              <p class="err">Cet identifiant est déjà pris.</p>
+            </div>
+            <button class="btn" type="button">Créer le compte</button>
+            <button class="btn secondary" type="button">Annuler</button>
+          </div>
+
+          <div class="card">
+            <h3>Comptes existants</h3>
+            <p class="sub">Le rôle détermine les menus visibles. Le contrôle réel se fait côté serveur.</p>
+            <div class="tbl"><table>
+              <thead>
+                <tr>
+                  <th>Identifiant</th><th>Nom</th><th>Rôle</th><th>Équipe</th><th>État</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="ref">m.aichour</td><td>Mokrane Aichour</td>
+                  <td><span class="pill info">Administrateur</span></td><td>LITAN</td>
+                  <td><span class="pill">Actif</span></td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Modifier</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="ref">i.foudi</td><td>Islem Foudi</td>
+                  <td><span class="pill info">Responsable d'équipe</span></td><td>Capteurs</td>
+                  <td><span class="pill">Actif</span></td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Modifier</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="ref">k.mortada</td><td>Kara Mohamed Mortada</td>
+                  <td><span class="pill">Membre permanent</span></td><td>Capteurs</td>
+                  <td><span class="pill">Actif</span></td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Modifier</button>
+                    <button class="btn secondary small" type="button">Désactiver</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="ref">s.belkacem</td><td>Sofia Belkacem</td>
+                  <td><span class="pill">Membre associé</span></td><td>—</td>
+                  <td><span class="pill warn">Désactivé</span></td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Réactiver</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="ref">visiteur1</td><td>Compte invité</td>
+                  <td><span class="pill">Invité</span></td><td>—</td>
+                  <td><span class="pill">Actif</span></td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Modifier</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table></div>
+          </div>
+
+          <div class="card">
+            <h3>Ce que voit chaque rôle</h3>
+            <div class="tbl"><table>
+              <thead>
+                <tr><th>Fonction</th><th>Admin</th><th>Resp. équipe</th><th>Membre</th><th>Associé</th><th>Invité</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Catalogue</td><td>Oui</td><td>Oui</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+                <tr><td>Emprunter</td><td>Oui</td><td>Oui</td><td>Oui</td><td>Oui</td><td><span class="pill">Non</span></td></tr>
+                <tr><td>Valider un emprunt</td><td>Oui</td><td>Oui</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr><td>Modifier le matériel</td><td>Oui</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+                <tr><td>Journal des actions</td><td>Oui</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Catalogue (LIT-07) ============ -->
+  <section class="screen" id="scr-3">
+    <div class="screen-head">
+      <p class="kicker">Écran 3</p>
+      <h1>Catalogue du matériel</h1>
+      <p class="meta">LIT-07 · tous les rôles · equipment:read · cible : 2 filtres sur 200 matériels en moins de 2 s</p>
+    </div>
+    <p class="note">
+      <b>Mesure, pas promesse.</b> Le critère des 2 s est chronométré sur 200 lignes avant la PR ;
+      la maquette fixe ce que l'écran montre et dans quel ordre.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>K. Mortada</span><span class="role-chip">Membre permanent</span></div>
+      </div>
+      <div class="body">
+        <nav class="side desk-only">
+          <div class="group">Matériel</div>
+          <a href="#" aria-current="page">Catalogue</a>
+          <a href="#">Mes emprunts</a>
+          <a href="#">Mes demandes</a>
+          <div class="group">Stock</div>
+          <a href="#">Composants</a>
+        </nav>
+        <div class="content">
+          <div class="page-head">
+            <div>
+              <h2>Catalogue</h2>
+              <p>148 matériels · 12 empruntés · 3 en panne</p>
+            </div>
+            <div class="actions">
+              <button class="btn secondary" type="button">Exporter</button>
+              <button class="btn" type="button">Ajouter un matériel</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filters">
+              <div class="field">
+                <label for="f-q">Recherche</label>
+                <input id="f-q" placeholder="Désignation ou référence">
+              </div>
+              <div class="field">
+                <label for="f-cat">Catégorie</label>
+                <select id="f-cat"><option>Toutes</option><option>Oscilloscopes</option><option>Multimètres</option><option>Générateurs</option><option>Outillage</option></select>
+              </div>
+              <div class="field">
+                <label for="f-etat">État</label>
+                <select id="f-etat"><option>Tous</option><option>Disponible</option><option>Emprunté</option><option>Affecté</option><option>En panne</option><option>Archivé</option></select>
+              </div>
+              <div class="field">
+                <label for="f-loc">Localisation</label>
+                <select id="f-loc"><option>Toutes</option><option>Salle A</option><option>Salle B</option><option>Atelier</option></select>
+              </div>
+              <div class="field">
+                <label for="f-dispo">Disponibilité</label>
+                <select id="f-dispo"><option>Peu importe</option><option>Libre du 9 au 12 déc.</option></select>
+              </div>
+              <button class="btn" type="button">Filtrer</button>
+              <button class="btn secondary" type="button">Réinitialiser</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="sub" style="margin:0 0 12px;">14 résultats · 2 filtres actifs · en 0,4 s</p>
+            <div class="tbl"><table>
+              <thead>
+                <tr>
+                  <th>Référence</th><th>Désignation</th><th>Catégorie</th><th>Localisation</th><th>État</th><th>Utilisateur actuel</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="ref"><a href="#" style="color:var(--navy);">LIT-OSC-001</a></td>
+                  <td>Oscilloscope numérique 100 MHz</td><td>Oscilloscopes</td><td>Salle A</td>
+                  <td><span class="pill">Disponible</span></td><td>—</td>
+                </tr>
+                <tr>
+                  <td class="ref"><a href="#" style="color:var(--navy);">LIT-OSC-002</a></td>
+                  <td>Oscilloscope numérique 100 MHz</td><td>Oscilloscopes</td><td>Salle A</td>
+                  <td><span class="pill warn">Emprunté</span></td><td>I. Foudi</td>
+                </tr>
+                <tr>
+                  <td class="ref"><a href="#" style="color:var(--navy);">LIT-MUL-004</a></td>
+                  <td>Multimètre de table 6 digits</td><td>Multimètres</td><td>Atelier</td>
+                  <td><span class="pill">Affecté</span></td><td>Équipe Capteurs</td>
+                </tr>
+                <tr>
+                  <td class="ref"><a href="#" style="color:var(--navy);">LIT-GEN-002</a></td>
+                  <td>Générateur de fonctions 20 MHz</td><td>Générateurs</td><td>Salle B</td>
+                  <td><span class="pill warn">En panne</span></td><td>—</td>
+                </tr>
+              </tbody>
+            </table></div>
+          </div>
+
+          <div class="card">
+            <h3>État vide</h3>
+            <div class="empty">
+              <strong>Aucun matériel ne correspond à ces filtres.</strong>
+              Retirez un filtre ou vérifiez l'orthographe de la référence. Une recherche large reste toujours possible.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. Formulaire matériel (LIT-04, LIT-05, LIT-06) ============ -->
+  <section class="screen" id="scr-4">
+    <div class="screen-head">
+      <p class="kicker">Écran 4</p>
+      <h1>Formulaire matériel</h1>
+      <p class="meta">LIT-04, LIT-05, LIT-06 · administrateur · equipment:write</p>
+    </div>
+    <p class="note">
+      <b>Ordre des champs = ordre du cahier des charges (§3.1).</b> Les listes viennent des référentiels
+      (catégorie, fournisseur, localisation) ; aucune saisie libre, donc aucune faute de frappe dans les filtres.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>M. Aichour</span><span class="role-chip">Administrateur</span></div>
+      </div>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <h2>Nouveau matériel</h2>
+            <p>Les champs marqués <span class="req">*</span> sont obligatoires.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Identification</h3>
+          <div class="grid two">
+            <div class="field">
+              <label for="m-des">Désignation <span class="req">*</span></label>
+              <input id="m-des" value="Oscilloscope numérique 100 MHz">
+            </div>
+            <div class="field" data-invalid>
+              <label for="m-ref">Référence <span class="req">*</span></label>
+              <input id="m-ref" value="LIT-OSC-001" aria-invalid="true">
+              <p class="err">Cette référence existe déjà (Oscilloscope numérique 100 MHz, salle A).</p>
+            </div>
+            <div class="field">
+              <label for="m-cat">Catégorie <span class="req">*</span></label>
+              <select id="m-cat"><option>Oscilloscopes</option><option>Multimètres</option><option>Générateurs</option><option>Outillage</option></select>
+            </div>
+            <div class="field">
+              <label for="m-four">Fournisseur</label>
+              <select id="m-four"><option>Non renseigné</option><option>RS Components</option><option>Conrad</option><option>Farnell</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Acquisition et localisation</h3>
+          <div class="grid three">
+            <div class="field">
+              <label for="m-date">Date d'acquisition</label>
+              <input id="m-date" type="date" value="2026-09-14">
+            </div>
+            <div class="field">
+              <label for="m-loc">Localisation</label>
+              <select id="m-loc"><option>Salle A</option><option>Salle B</option><option>Atelier</option></select>
+            </div>
+            <div class="field">
+              <label for="m-etat">État <span class="req">*</span></label>
+              <select id="m-etat"><option>Disponible</option><option>En maintenance</option><option>En panne</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="m-notes">Notes</label>
+            <textarea id="m-notes" placeholder="Accessoires livrés, particularités, numéro de série du constructeur."></textarea>
+            <p class="help">Facultatif. Visible dans la fiche matériel.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Référentiels</h3>
+          <p class="sub">Gérés ici : une catégorie utilisée par un matériel ne peut pas être supprimée.</p>
+          <div class="grid three">
+            <div class="field">
+              <label for="r-cat">Catégories</label>
+              <select id="r-cat"><option>Oscilloscopes (4)</option><option>Multimètres (6)</option><option>Générateurs (2)</option><option>Outillage (9)</option></select>
+            </div>
+            <div class="field">
+              <label for="r-loc">Emplacements</label>
+              <select id="r-loc"><option>Salle A (12)</option><option>Salle B (7)</option><option>Atelier (15)</option></select>
+            </div>
+            <div class="field">
+              <label for="r-four">Fournisseurs</label>
+              <select id="r-four"><option>RS Components (8)</option><option>Conrad (5)</option><option>Farnell (3)</option></select>
+            </div>
+          </div>
+          <div class="alert" role="alert">
+            <strong>Suppression refusée.</strong> La catégorie « Oscilloscopes » est utilisée par 4 matériels.
+            Archivez-la pour la retirer des listes sans casser l'historique.
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:16px;">
+          <button class="btn" type="button">Enregistrer le matériel</button>
+          <button class="btn secondary" type="button">Annuler</button>
+        </div>
+        <p class="foot">Le matériel apparaît dans le catalogue dès l'enregistrement. Archivage : il quitte le catalogue et reste dans l'historique.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. Fiche matériel (LIT-13, LIT-16, LIT-20) ============ -->
+  <section class="screen" id="scr-5">
+    <div class="screen-head">
+      <p class="kicker">Écran 5</p>
+      <h1>Fiche matériel</h1>
+      <p class="meta">LIT-13, LIT-16, LIT-20 · tous les rôles (historique interdit aux invités)</p>
+    </div>
+    <p class="note">
+      <b>Un seul écran, trois usages.</b> Consulter, agir (emprunter, signaler), et imprimer l'étiquette.
+      Le QR ouvre cette fiche après connexion ; il ne donne aucun accès à lui seul.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>K. Mortada</span><span class="role-chip">Membre permanent</span></div>
+      </div>
+      <div class="content">
+        <div class="page-head">
+          <div>
+            <p class="kicker" style="margin:0; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--navy); padding-left:8px; border-left:3px solid var(--orange);">Fiche matériel</p>
+            <h2>Oscilloscope numérique 100 MHz</h2>
+            <p><span class="ref">LIT-OSC-001</span> · <span class="pill">Disponible</span></p>
+          </div>
+          <div class="actions">
+            <button class="btn" type="button">Emprunter</button>
+            <button class="btn secondary" type="button">Signaler une panne</button>
+            <button class="btn secondary" type="button">Étiquette QR</button>
+          </div>
+        </div>
+
+        <div class="grid two" style="align-items:start;">
+          <div class="card">
+            <h3>Informations</h3>
+            <dl class="kv">
+              <dt>Catégorie</dt><dd>Oscilloscopes</dd>
+              <dt>Fournisseur</dt><dd>RS Components</dd>
+              <dt>Date d'acquisition</dt><dd>14 septembre 2026</dd>
+              <dt>Localisation</dt><dd>Salle A</dd>
+              <dt>État</dt><dd>Disponible</dd>
+              <dt>Utilisateur actuel</dt><dd>—</dd>
+              <dt>Affectation</dt><dd>Aucune</dd>
+            </dl>
+          </div>
+          <div class="card">
+            <h3>Étiquette</h3>
+            <div style="display:flex; gap:16px; align-items:center;">
+              <div class="qr" aria-label="QR code de LIT-OSC-001"><span>QR · LIT-OSC-001</span></div>
+              <div style="font-size:13px;">
+                <p style="margin:0 0 4px; font-weight:600;">Oscilloscope numérique 100 MHz</p>
+                <p style="margin:0 0 12px;" class="ref">LIT-OSC-001</p>
+                <button class="btn secondary small" type="button">Imprimer l'étiquette</button>
+                <p class="help" style="margin:8px 0 0; font-size:12px; color:var(--grey);">Le scan ouvre cette fiche après connexion.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Historique des mouvements et affectations</h3>
+          <p class="sub">Du plus récent au plus ancien. Non modifiable.</p>
+          <div class="tbl"><table>
+            <thead>
+              <tr><th>Date</th><th>Action</th><th>Personne</th><th>Détail</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="ref">05/12/2026</td><td>Retour</td><td>I. Foudi</td><td>État au retour : bon · remis à disposition</td></tr>
+              <tr><td class="ref">02/12/2026</td><td>Emprunt validé</td><td>M. Aichour</td><td>Du 02/12 au 05/12 · demande de I. Foudi</td></tr>
+              <tr><td class="ref">02/12/2026</td><td>Demande d'emprunt</td><td>I. Foudi</td><td>Usage : TP capteurs, salle A</td></tr>
+              <tr><td class="ref">14/09/2026</td><td>Création</td><td>M. Aichour</td><td>Inventaire initial · fournisseur RS Components</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="card">
+          <h3>Signaler une panne</h3>
+          <div class="field">
+            <label for="p-desc">Description <span class="req">*</span></label>
+            <textarea id="p-desc" placeholder="Ce qui ne marche pas, depuis quand, dans quelles conditions."></textarea>
+            <p class="err">La description est obligatoire.</p>
+          </div>
+          <div class="field">
+            <label for="p-photo">Photo</label>
+            <input id="p-photo" type="file" style="padding:9px 10px;">
+            <p class="help">Facultatif. Une photo accélère le diagnostic.</p>
+          </div>
+          <button class="btn" type="button">Envoyer le signalement</button>
+          <p class="foot">Le matériel passe « en panne » et sort des emprunts jusqu'à la clôture de l'intervention.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. Stock des composants (LIT-08, LIT-09, LIT-15) ============ -->
+  <section class="screen" id="scr-6">
+    <div class="screen-head">
+      <p class="kicker">Écran 6</p>
+      <h1>Stock des composants</h1>
+      <p class="meta">LIT-08, LIT-09, LIT-15 · administrateur · stock:write · seuil réglable par composant</p>
+    </div>
+    <p class="note">
+      <b>Le stock ne se saisit jamais à la main.</b> Il bouge par des mouvements datés (entrée, sortie, emprunt, retour).
+      Chaque ligne montre le seuil, parce qu'un stock de 11 ne veut rien dire sans lui.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>M. Aichour</span><span class="role-chip">Administrateur</span></div>
+      </div>
+      <div class="body">
+        <nav class="side desk-only">
+          <div class="group">Stock</div>
+          <a href="#" aria-current="page">Composants</a>
+          <a href="#">Mouvements</a>
+          <div class="group">Matériel</div>
+          <a href="#">Catalogue</a>
+          <a href="#">Emprunts</a>
+        </nav>
+        <div class="content">
+          <div class="page-head">
+            <div>
+              <h2>Composants</h2>
+              <p>62 références · 2 sous le seuil minimal</p>
+            </div>
+            <div class="actions">
+              <button class="btn secondary" type="button">Exporter</button>
+              <button class="btn" type="button">Nouveau composant</button>
+            </div>
+          </div>
+
+          <div class="alert" role="alert">
+            <strong>Stock faible : 2 composants.</strong> Résistances 10 kΩ (4 sur 25) et condensateurs 100 nF (6 sur 30).
+            <button class="btn secondary small" type="button" style="margin-left:8px;">Voir la liste filtrée</button>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h3>Références</h3>
+            <div class="tbl"><table>
+              <thead>
+                <tr>
+                  <th>Nom</th><th>Type</th><th>Emplacement</th>
+                  <th class="num">Quantité</th><th class="num">Seuil</th><th>Entrée</th><th>Dernière sortie</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Résistances 10 kΩ</td><td>Passif</td><td>Atelier · bac 3</td>
+                  <td class="num">4</td><td class="num">25</td>
+                  <td class="ref">12/09/2026</td><td class="ref">04/12/2026</td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Entrée</button>
+                    <button class="btn secondary small" type="button">Sortie</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Condensateurs 100 nF</td><td>Passif</td><td>Atelier · bac 4</td>
+                  <td class="num">6</td><td class="num">30</td>
+                  <td class="ref">20/09/2026</td><td class="ref">05/12/2026</td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Entrée</button>
+                    <button class="btn secondary small" type="button">Sortie</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Microcontrôleurs ATmega328</td><td>Actif</td><td>Salle B · tiroir 1</td>
+                  <td class="num">18</td><td class="num">10</td>
+                  <td class="ref">02/10/2026</td><td class="ref">01/12/2026</td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Entrée</button>
+                    <button class="btn secondary small" type="button">Sortie</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Capteurs de température DS18B20</td><td>Actif</td><td>Salle A · tiroir 2</td>
+                  <td class="num">34</td><td class="num">12</td>
+                  <td class="ref">18/10/2026</td><td class="ref">03/12/2026</td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn secondary small" type="button">Entrée</button>
+                    <button class="btn secondary small" type="button">Sortie</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table></div>
+          </div>
+
+          <div class="grid two" style="margin-top:16px;">
+            <div class="card">
+              <h3>Sortie de stock</h3>
+              <div class="field">
+                <label for="s-comp">Composant</label>
+                <select id="s-comp"><option>Résistances 10 kΩ — 4 en stock</option><option>Condensateurs 100 nF — 6 en stock</option></select>
+              </div>
+              <div class="grid two">
+                <div class="field">
+                  <label for="s-qty">Quantité <span class="req">*</span></label>
+                  <input id="s-qty" type="number" value="5">
+                </div>
+                <div class="field">
+                  <label for="s-motif">Motif</label>
+                  <select id="s-motif"><option>Emprunt</option><option>Consommation TP</option><option>Casse</option></select>
+                </div>
+              </div>
+              <p class="err">Quantité indisponible : 4 en stock, 5 demandées.</p>
+              <button class="btn" type="button" disabled>Enregistrer la sortie</button>
+              <p class="foot">Le refus est calculé dans la transaction, jamais côté écran seul.</p>
+            </div>
+            <div class="card">
+              <h3>Après une sortie de 2</h3>
+              <dl class="kv">
+                <dt>Stock avant</dt><dd>11</dd>
+                <dt>Mouvement</dt><dd>−2, daté, auteur K. Mortada</dd>
+                <dt>Stock après</dt><dd>9</dd>
+                <dt>Seuil</dt><dd>10</dd>
+                <dt>Alerte</dt><dd><span class="pill warn">Stock faible</span> visible dès l'écriture</dd>
+              </dl>
+              <p class="foot">Critère d'acceptation de LIT-15 : seuil 10, stock 11, sortie de 2, alerte affichée.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. Emprunts (LIT-10, LIT-11, LIT-12) ============ -->
+  <section class="screen" id="scr-7">
+    <div class="screen-head">
+      <p class="kicker">Écran 7</p>
+      <h1>Emprunts : demande et validation</h1>
+      <p class="meta">LIT-10, LIT-11, LIT-12 · membre (demande) et responsable d'équipe (file de validation)</p>
+    </div>
+    <p class="note">
+      <b>Le refus exige un motif.</b> Le demandeur le voit sur sa demande. Un chevauchement de dates est refusé
+      au moment de la demande, pas à la validation.
+    </p>
+    <div class="frame">
+      <div class="appbar">
+        <img src="../../public/brand/logo-horizontal.svg" alt="LİTAN">
+        <div class="who"><span>I. Foudi</span><span class="role-chip">Responsable d'équipe</span></div>
+      </div>
+      <div class="body">
+        <nav class="side desk-only">
+          <div class="group">Emprunts</div>
+          <a href="#" aria-current="page">À valider (2)</a>
+          <a href="#">En cours</a>
+          <a href="#">Historique</a>
+          <div class="group">Matériel</div>
+          <a href="#">Catalogue</a>
+        </nav>
+        <div class="content">
+          <div class="grid two" style="align-items:start;">
+            <div class="card">
+              <h3>Demander un emprunt</h3>
+              <div class="field">
+                <label for="e-mat">Matériel</label>
+                <input id="e-mat" value="LIT-OSC-001 — Oscilloscope numérique 100 MHz">
+                <p class="help">Disponible sur la période demandée.</p>
+              </div>
+              <div class="grid two">
+                <div class="field">
+                  <label for="e-from">Du <span class="req">*</span></label>
+                  <input id="e-from" type="date" value="2026-12-09">
+                </div>
+                <div class="field">
+                  <label for="e-to">Au <span class="req">*</span></label>
+                  <input id="e-to" type="date" value="2026-12-12">
+                </div>
+              </div>
+              <div class="field">
+                <label for="e-motif">Usage prévu</label>
+                <textarea id="e-motif" placeholder="TP, projet, manipulation."></textarea>
+              </div>
+              <div class="alert" role="alert">
+                <strong>Période indisponible.</strong> Ce matériel est emprunté du 10 au 11 décembre.
+                Choisissez d'autres dates ou un autre exemplaire (LIT-OSC-002 est libre).
+              </div>
+              <button class="btn" type="button" style="margin-top:12px;">Envoyer la demande</button>
+              <p class="foot">La demande passe « en attente ». L'invité ne peut pas emprunter.</p>
+            </div>
+
+            <div class="card">
+              <h3>File de validation</h3>
+              <p class="sub">2 demandes en attente · équipe Capteurs</p>
+
+              <div style="border:1px solid var(--line); border-radius:var(--r-md); padding:12px; margin-bottom:12px;">
+                <p style="margin:0 0 2px; font-weight:600;">Générateur de fonctions 20 MHz</p>
+                <p style="margin:0 0 8px;" class="ref">LIT-GEN-001 · K. Mortada · 09/12 → 12/12</p>
+                <p style="margin:0 0 10px; font-size:13px; color:var(--grey);">TP filtres actifs, salle B. Besoin d'un signal jusqu'à 10 MHz.</p>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn small" type="button">Valider</button>
+                  <button class="btn secondary small" type="button">Refuser</button>
+                </div>
+              </div>
+
+              <div style="border:1px solid var(--line); border-radius:var(--r-md); padding:12px;">
+                <p style="margin:0 0 2px; font-weight:600;">Oscilloscope numérique 100 MHz</p>
+                <p style="margin:0 0 8px;" class="ref">LIT-OSC-002 · S. Belkacem · 15/12 → 15/12</p>
+                <p style="margin:0 0 10px; font-size:13px; color:var(--grey);">Mesure ponctuelle.</p>
+                <div class="field" data-invalid style="margin-bottom:10px;">
+                  <label for="r-motif">Motif du refus <span class="req">*</span></label>
+                  <input id="r-motif" placeholder="Obligatoire en cas de refus">
+                  <p class="err">Indiquez un motif : le demandeur le verra.</p>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button class="btn small" type="button" disabled>Confirmer le refus</button>
+                  <button class="btn secondary small" type="button">Annuler</button>
+                </div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <h3 style="margin-bottom:8px;">Enregistrer un retour</h3>
+                <div class="grid two">
+                  <div class="field">
+                    <label for="ret-etat">État au retour <span class="req">*</span></label>
+                    <select id="ret-etat"><option>Bon — remis à disposition</option><option>En panne — retiré des emprunts</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="ret-note">Note</label>
+                    <input id="ret-note" placeholder="Accessoire manquant, rayure…">
+                  </div>
+                </div>
+                <button class="btn" type="button">Enregistrer le retour</button>
+                <p class="foot">Un retour « en panne » ne remet pas le matériel à disposition : il part en maintenance.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  var body = document.body;
+  var screens = document.querySelectorAll('.screen');
+  var navButtons = document.querySelectorAll('[data-screen]');
+
+  navButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      var target = button.getAttribute('data-screen');
+      screens.forEach(function (screen) {
+        var active = screen.id === 'scr-' + target;
+        if (active) { screen.setAttribute('data-active', ''); }
+        else { screen.removeAttribute('data-active'); }
+      });
+      navButtons.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-screen') === target));
+      });
+      window.scrollTo(0, 0);
+    });
+  });
+
+  var wDesktop = document.getElementById('w-desktop');
+  var wMobile = document.getElementById('w-mobile');
+
+  function setWidth(mode) {
+    body.setAttribute('data-width', mode);
+    wDesktop.setAttribute('aria-pressed', String(mode === 'desktop'));
+    wMobile.setAttribute('aria-pressed', String(mode === 'mobile'));
+  }
+  wDesktop.addEventListener('click', function () { setWidth('desktop'); });
+  wMobile.addEventListener('click', function () { setWidth('mobile'); });
+</script>
+</body>
+</html>
