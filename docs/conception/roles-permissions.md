@@ -92,7 +92,7 @@ Sources :
 |---|--------|-------|:-----:|:---------:|:------:|:---------:|:-----:|---------------------|
 | 30 | Déclarer un besoin | LIT-18 | ✓ | ✓ | ✓ | ✓ | ✗ | `request:create` |
 | 31 | Consulter ses demandes | LIT-18 | ✓ | ✓ | ✓ | ✓ | ✗ | `request:create` + filtre `requesterId` ; pas de `request:read` (écart) |
-| 32 | Valider une demande | LIT-19 | ✓ | ✗ | ✗ | ✗ | ✗ | `request:validate` |
+| 32 | Valider une demande | LIT-19 | ✓ | ✗ | ✗ | ✗ | ✗ | `request:validate` — **écart** : LIT-19 confie la validation au responsable d'équipe (décision 6) |
 | 33 | Faire avancer une demande | LIT-19 | ✓ | ✓ | ✗ | ✗ | ✗ | `request:transition` |
 
 ### Pilotage (LIT-21, LIT-22, LIT-24, LIT-25, LIT-26)
@@ -135,6 +135,8 @@ Sources :
 - **Ligne 13 — impression QR** : pas de permission dédiée ; utilise `equipment:write`.
 - **Ligne 29 — maintenance préventive** : pas de permission dédiée ; utilise `intervention:manage`.
 - **Ligne 31 — lecture des demandes** : pas de `request:read` ; utilise le filtre d'appartenance `requesterId`.
+- **Ligne 32 — validation des demandes** : LIT-19 confie la validation au responsable d'équipe, mais
+  `request:validate` est réservé à ADMIN ; TEAM_LEAD peut seulement faire avancer une demande (`request:transition`).
 - **Ligne 34 — tableau de bord** : pas de `dashboard:read`.
 - **Lignes 36–37 — exports** : pas de `export:read`.
 - **Lignes 38–39 — notifications** : actions système, aucune clé RBAC.
@@ -161,7 +163,7 @@ Sources :
 | LIT-16 | 26 | |
 | LIT-17 | 27–28 | |
 | LIT-18 | 30–31 | |
-| LIT-19 | 32–33 | |
+| LIT-19 | 32–33 | Validation par TEAM_LEAD : écart (ligne 32) |
 | LIT-20 | 13–14 | |
 | LIT-21 | 35 | |
 | LIT-22 | 34 | |
@@ -183,3 +185,6 @@ Sources :
 5. **Retours** : seuls ADMIN et TEAM_LEAD enregistrent un retour (matériel ou composant), y compris
    pour un emprunt demandé par un MEMBER ou un ASSOCIATE. Règle actuelle confirmée ; à revoir si le
    produit souhaite autoriser l'auto-retour.
+6. **Validation des demandes (LIT-19)** : la story confie la validation au responsable d'équipe, mais
+   `request:validate` est réservé à ADMIN (ligne 32). À trancher par le PO : étendre `request:validate`
+   à TEAM_LEAD (périmètre « son équipe », vérifié dans le service) ou amender LIT-19.
