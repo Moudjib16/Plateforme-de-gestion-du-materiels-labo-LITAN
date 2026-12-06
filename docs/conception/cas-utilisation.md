@@ -87,7 +87,7 @@ flowchart LR
 | LIT-05 | Modifier ou archiver un matériel | Administrateur | `equipment:write` |
 | LIT-06 | Gérer les référentiels | Administrateur | `equipment:write` |
 | LIT-07 | Rechercher et filtrer | Tous | `equipment:read` |
-| LIT-08 | Tenir l'inventaire des composants | Administrateur | `stock:write` |
+| LIT-08 | Tenir l'inventaire des composants | Administrateur | `stock:read` / `stock:write` |
 | LIT-09 | Mettre à jour le stock | Administrateur | `loan:request` / `loan:return` (service) |
 | LIT-10 | Demander un emprunt | Admin, Lead, Member, Associé | `loan:request` |
 | LIT-11 | Valider ou refuser un emprunt | Admin, Lead (son équipe) | `loan:validate` |
