@@ -85,7 +85,9 @@ Un statut se lit par son libellé, pas seulement par sa couleur.
 - **Geist Sans** (`--font-geist-sans`) pour toute l'interface, **Geist Mono** pour les références,
   codes et chiffres alignés. Chargées par `next/font` dans `src/app/layout.tsx`.
 - Échelle : `text-xs` 12 · `text-sm` 14 · `text-base` 16 · `text-xl` 20 · `text-2xl` 24 · `text-3xl` 30.
-- Titre de page : `text-3xl font-semibold text-navy`. Sur-titre : `text-sm font-medium uppercase tracking-wide text-orange`.
+- Titre de page : `text-3xl font-semibold text-navy`. Sur-titre : `text-sm font-medium uppercase tracking-wide text-navy`
+  avec un filet `border-l-2 border-orange pl-2`. Le sur-titre ne s'écrit **jamais** en orange :
+  orange sur blanc = 2,85:1, sous le seuil AA (voir la palette).
 - Pas de police décorative, pas de texte en capitales pour un paragraphe.
 
 ## Espacement et formes
@@ -124,7 +126,7 @@ après une arène de 10 propositions. Toute nouvelle page reprend :
   `logo-horizontal-mono-white.svg`, une promesse en `text-4xl` blanc et un trait orange ;
   à droite le formulaire sur blanc, `max-w-sm` ;
 - sur mobile, bandeau navy fin avec le logo blanc, puis le formulaire ;
-- dans le panneau blanc : sur-titre orange, titre `text-2xl text-navy`, sous-titre `text-grey` ;
+- dans le panneau blanc : sur-titre navy à filet orange, titre `text-2xl text-navy`, sous-titre `text-grey` ;
 - champs `h-11`, bordure `grey`, focus ring `navy`, erreur inline `text-navy` ;
 - un seul CTA orange par écran, texte navy ;
 - pied `font-mono text-xs text-grey` quand l'écran est plein cadre.
@@ -152,7 +154,8 @@ documentée — l'orange reste identique dans les deux.
 
 ## Accessibilité
 
-- Contraste AA pour le texte (voir palette), focus visible partout (`ring-2 ring-orange/40`).
+- Contraste AA pour le texte (voir palette), focus visible partout (`ring-2 ring-navy`) :
+  `orange/40` sur blanc reste sous 3:1 et ne vaut pas un anneau de focus.
 - Un `<label>` par champ, erreurs liées en `aria-describedby`, `role="alert"` pour les messages.
 - Navigation clavier complète, cibles tactiles ≥ 44 px.
 - Images décoratives `alt=""`, logos avec `alt="LİTAN"`.

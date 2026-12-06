@@ -71,7 +71,9 @@ export function LoginForm({ action, error }: Props) {
   return (
     <form action={action} onSubmit={handleSubmit} noValidate className="space-y-6">
       <div>
-        <p className="text-sm font-medium uppercase tracking-wide text-orange">Accès sécurisé</p>
+        <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+          Accès sécurisé
+        </p>
         <h1 className="mt-2 text-2xl font-semibold text-navy">Connexion</h1>
         <p className="mt-2 text-base text-grey">
           Accédez à la gestion du matériel du laboratoire.

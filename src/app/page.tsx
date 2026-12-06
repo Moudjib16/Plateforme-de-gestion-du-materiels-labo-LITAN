@@ -35,7 +35,7 @@ export default async function Home() {
             >
               <button
                 type="submit"
-                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange hover:text-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange/40"
+                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange hover:text-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy"
               >
                 Déconnexion
               </button>
@@ -45,7 +45,9 @@ export default async function Home() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-        <p className="text-sm font-medium uppercase tracking-wide text-orange">Tableau de bord</p>
+        <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+          Tableau de bord
+        </p>
         <h1 className="mt-1 text-3xl font-semibold text-navy">Gestion du matériel</h1>
         <p className="mt-2 text-grey">
           Connecté en tant que <strong className="text-navy">{session.user.name}</strong>{" "}
@@ -59,7 +61,7 @@ export default async function Home() {
             <article key={module.title} className="rounded-xl border border-line bg-white p-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold text-navy">{module.title}</h2>
-                <span className="rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-orange">
+                <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-grey">
                   {module.sprint}
                 </span>
               </div>
