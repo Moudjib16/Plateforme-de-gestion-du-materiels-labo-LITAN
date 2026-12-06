@@ -33,7 +33,7 @@ async function postJson(path: string, body: unknown): Promise<PostError | null> 
 }
 
 /** Soumission JSON commune : fetch, erreurs françaises, rafraîchissement serveur. */
-function useFormPost(submit: (data: FormData) => Promise<PostError | null>) {
+function useFormPost(submit: (data: FormData) => Promise<PostError | null>, onDone?: () => void) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string>();
@@ -58,7 +58,8 @@ function useFormPost(submit: (data: FormData) => Promise<PostError | null>) {
       form.reset();
       setSuccess(true);
       toast.success("C'est enregistré.");
-        router.refresh();
+      onDone?.();
+      router.refresh();
     });
   }
 
@@ -104,13 +105,15 @@ function SectionCard({
   );
 }
 
-function ReportFailureForm({ equipment }: { equipment: EquipmentOption[] }) {
-  const { pending, message, fields, success, onSubmit } = useFormPost((data) =>
-    postJson("/api/interventions", {
-      equipmentId: data.get("equipmentId"),
-      description: data.get("description"),
-      photoUrl: data.get("photoUrl") || undefined,
-    }),
+export function ReportFailureForm({ equipment, onDone }: { equipment: EquipmentOption[]; onDone?: () => void }) {
+  const { pending, message, fields, success, onSubmit } = useFormPost(
+    (data) =>
+      postJson("/api/interventions", {
+        equipmentId: data.get("equipmentId"),
+        description: data.get("description"),
+        photoUrl: data.get("photoUrl") || undefined,
+      }),
+    onDone,
   );
 
   if (equipment.length === 0) {
@@ -185,7 +188,7 @@ function ReportFailureForm({ equipment }: { equipment: EquipmentOption[] }) {
   );
 }
 
-function CloseInterventionForm({ interventions }: { interventions: OpenInterventionOption[] }) {
+export function CloseInterventionForm({ interventions, onDone }: { interventions: OpenInterventionOption[]; onDone?: () => void }) {
   const { pending, message, fields, success, onSubmit } = useFormPost((data) => {
     const rawCost = String(data.get("cost") ?? "").trim();
     return postJson(`/api/interventions/${data.get("interventionId")}/close`, {
@@ -194,7 +197,7 @@ function CloseInterventionForm({ interventions }: { interventions: OpenIntervent
       cost: rawCost === "" ? undefined : Number(rawCost),
       restores: data.get("restores") === "on",
     });
-  });
+  }, onDone);
 
   if (interventions.length === 0) {
     return <p className="text-sm text-grey">Aucune intervention ouverte à clôturer.</p>;
@@ -295,12 +298,13 @@ function CloseInterventionForm({ interventions }: { interventions: OpenIntervent
   );
 }
 
-function CreatePlanForm({ equipment }: { equipment: EquipmentOption[] }) {
+export function CreatePlanForm({ equipment, onDone }: { equipment: EquipmentOption[]; onDone?: () => void }) {
   const { pending, message, fields, success, onSubmit } = useFormPost((data) =>
     postJson("/api/maintenance-plans", {
       equipmentId: data.get("equipmentId"),
       intervalMonths: Number(data.get("intervalMonths")),
     }),
+    onDone,
   );
 
   if (equipment.length === 0) {

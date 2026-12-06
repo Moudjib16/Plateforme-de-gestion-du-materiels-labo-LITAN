@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import type { Role } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -13,7 +14,7 @@ import {
   labelClass,
 } from "@/components/ui/primitives";
 
-type RoleOption = { value: Role; label: string };
+export type RoleOption = { value: Role; label: string };
 
 type ErrorBody = { error?: { message?: string; details?: { message: string }[] } };
 
@@ -27,7 +28,7 @@ async function readError(response: Response): Promise<string> {
   return body?.error?.message ?? "Une erreur est survenue.";
 }
 
-export function CreateUserForm({ roles }: { roles: RoleOption[] }) {
+export function CreateUserForm({ roles, onDone }: { roles: RoleOption[]; onDone?: () => void }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +60,7 @@ export function CreateUserForm({ roles }: { roles: RoleOption[] }) {
 
         form.reset();
         toast.success("C'est enregistré.");
+        onDone?.();
         router.refresh();
       } catch {
         setError(FALLBACK_ERROR);
@@ -203,15 +205,19 @@ export function UserRowActions({
           disabled={isPending}
           onValueChange={(value) => patch({ role: value as Role })}
         />
-        <button
-          type="button"
+        <ConfirmButton
+          label={user.isActive ? "Désactiver" : "Activer"}
+          title={`${user.isActive ? "Désactiver" : "Activer"} le compte de ${user.username} ?`}
+          description={
+            user.isActive
+              ? "Le compte ne pourra plus se connecter tant qu'il reste désactivé."
+              : "Le compte pourra à nouveau se connecter."
+          }
+          confirmLabel={user.isActive ? "Désactiver" : "Activer"}
+          variant={user.isActive ? "danger" : "secondary"}
           disabled={isPending}
-          aria-label={`${user.isActive ? "Désactiver" : "Activer"} le compte ${user.username}`}
-          onClick={() => patch({ isActive: !user.isActive })}
-          className={buttonClass("secondary", "shrink-0")}
-        >
-          {user.isActive ? "Désactiver" : "Activer"}
-        </button>
+          onConfirm={() => patch({ isActive: !user.isActive })}
+        />
       </div>
       {isPending ? (
         <p role="status" className="text-xs text-grey">

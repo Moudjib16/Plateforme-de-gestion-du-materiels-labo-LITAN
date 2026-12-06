@@ -1,19 +1,11 @@
 import type { Role } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
-import {
-  Badge,
-  Card,
-  EmptyState,
-  PageHeader,
-  rowClass,
-  tableClass,
-  tdClass,
-  thClass,
-} from "@/components/ui/primitives";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/primitives";
 import { can } from "@/lib/rbac";
 import { listUsers } from "@/lib/services/users";
-import { CreateUserForm, UserRowActions } from "./user-actions";
+import { UserRowActions } from "./user-actions";
+import { NewUserDialog } from "./new-user-dialog";
 
 export const dynamic = "force-dynamic";
 
@@ -45,80 +37,64 @@ export default async function UsersPage() {
       <PageHeader
         title="Comptes"
         subtitle={`${total} compte${total > 1 ? "s" : ""} · création, rôle et accès.`}
+        action={<NewUserDialog roles={ROLE_OPTIONS} />}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <Card className="p-5">
-          <h2 className="text-base font-semibold text-navy">Nouveau compte</h2>
-          <p className="mt-1 text-sm text-grey">Le compte est actif dès sa création.</p>
-          <div className="mt-4">
-            <CreateUserForm roles={ROLE_OPTIONS} />
-          </div>
-        </Card>
-
+      <div className="space-y-6">
         {users.length === 0 ? (
           <EmptyState title="Aucun compte" hint="Créez le premier compte avec le formulaire." />
         ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-hidden">
-              <table className={`${tableClass} table-fixed`}>
-                <caption className="sr-only">Liste des comptes</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className={thClass}>
-                      Identifiant
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Nom
-                    </th>
-                    <th scope="col" className={`${thClass} hidden md:table-cell`}>
-                      Email
-                    </th>
-                    <th scope="col" className={thClass}>
-                      Rôle
-                    </th>
-                    <th scope="col" className={thClass}>
-                      État
-                    </th>
-                    <th scope="col" className={`${thClass} hidden lg:table-cell`}>
-                      Créé le
-                    </th>
-                    <th scope="col" className={thClass}>
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user.id} className={rowClass}>
-                      <td className={`${tdClass} truncate font-mono`}>{user.username}</td>
-                      <td className={tdClass}>{user.fullName}</td>
-                      <td className={`${tdClass} hidden truncate text-grey md:table-cell`}>{user.email}</td>
-                      <td className={tdClass}>
+          <Card className="divide-y divide-line">
+            <div className="flex items-center justify-between px-4 py-3">
+              <h2 className="text-sm font-medium text-grey">
+                {total} compte{total > 1 ? "s" : ""}
+              </h2>
+            </div>
+            {users.map((user) => {
+              const initials = user.fullName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part[0]?.toUpperCase())
+                .join("");
+              return (
+                <article
+                  key={user.id}
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy text-sm font-semibold text-white"
+                    >
+                      {initials || "LI"}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-navy">{user.fullName}</p>
+                      <p className="truncate text-xs text-grey">
+                        {user.username} · {user.email}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <Badge tone={user.role === "ADMIN" ? "attention" : "neutral"}>
                           {ROLE_LABEL[user.role]}
                         </Badge>
-                      </td>
-                      <td className={tdClass}>
                         <Badge tone={user.isActive ? "positive" : "neutral"}>
                           {user.isActive ? "Actif" : "Désactivé"}
                         </Badge>
-                      </td>
-                      <td className={`${tdClass} hidden whitespace-nowrap lg:table-cell`}>
-                        <time dateTime={user.createdAt.toISOString()}>
-                          {dateFormat.format(user.createdAt)}
-                        </time>
-                      </td>
-                      <td className={tdClass}>
-                        <UserRowActions user={user} roles={ROLE_OPTIONS} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <span className="text-xs text-grey">
+                          créé le {dateFormat.format(user.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="shrink-0 sm:pl-4">
+                    <UserRowActions user={user} roles={ROLE_OPTIONS} />
+                  </div>
+                </article>
+              );
+            })}
             {total > users.length ? (
-              <p className="border-t border-line px-3 py-2 text-xs text-grey">
+              <p className="px-4 py-3 text-xs text-grey">
                 {users.length} comptes affichés sur {total}.
               </p>
             ) : null}

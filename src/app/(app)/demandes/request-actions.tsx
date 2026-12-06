@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import type { RequestStatus } from "@prisma/client";
 import { buttonClass, errorClass, inputClass, labelClass } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/select";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 
 const TYPES = [
   { value: "NEW_EQUIPMENT", label: "Nouveau matériel" },
@@ -36,7 +37,7 @@ function readError(body: unknown, fallback: string): string {
   return details && details.length > 0 ? details.join(" ") : (error.message ?? fallback);
 }
 
-export function RequestForm() {
+export function RequestForm({ onDone }: { onDone?: () => void } = {}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +69,7 @@ export function RequestForm() {
         }
         form.reset();
         toast.success("C'est enregistré.");
+        onDone?.();
         router.refresh();
       } catch {
         setError("Impossible de joindre le serveur. Réessayez.");
@@ -198,16 +200,16 @@ export function TransitionButtons({
     <div className="flex flex-col items-end gap-1">
       <div className="flex gap-2">
         {actions.map((action) => (
-          <button
+          <ConfirmButton
             key={action.status}
-            type="button"
-            onClick={() => move(action.status)}
+            label={action.label}
+            title={`${action.label} la demande ?`}
+            description={itemLabel}
+            confirmLabel={action.label}
+            variant={action.status === "REJECTED" ? "danger" : "secondary"}
             disabled={pending}
-            aria-label={`${action.label} la demande « ${itemLabel} »`}
-            className={buttonClass(action.status === "REJECTED" ? "danger" : "secondary")}
-          >
-            {action.label}
-          </button>
+            onConfirm={() => move(action.status)}
+          />
         ))}
       </div>
       {error ? (

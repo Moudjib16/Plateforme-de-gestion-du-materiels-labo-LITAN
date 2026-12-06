@@ -29,18 +29,13 @@ type NavGroup = { label: string; items: NavItem[] };
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Pilotage",
+    label: "Gestion",
     items: [
       { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
-      { href: "/emprunts", label: "Emprunts", icon: ArrowLeftRight },
-      { href: "/demandes", label: "Demandes", icon: ClipboardList },
-    ],
-  },
-  {
-    label: "Inventaire",
-    items: [
       { href: "/materiel", label: "Matériel", icon: Package },
       { href: "/stock", label: "Stock", icon: Warehouse },
+      { href: "/emprunts", label: "Emprunts", icon: ArrowLeftRight },
+      { href: "/demandes", label: "Demandes", icon: ClipboardList },
       { href: "/maintenance", label: "Maintenance", icon: Wrench },
     ],
   },
@@ -175,7 +170,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-svh bg-surface p-0 md:p-4 lg:p-6">
+    <div className="min-h-svh bg-surface lg:p-4">
       <a
         href="#contenu"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-navy focus:ring-2 focus:ring-navy"
@@ -183,9 +178,9 @@ export function AppShell({
         Aller au contenu
       </a>
 
-      <div className="mx-auto flex min-h-svh max-w-[1440px] border-0 border-line bg-white md:min-h-[calc(100svh-2rem)] md:rounded-[28px] md:border lg:min-h-[calc(100svh-3rem)]">
+      <div className="mx-auto flex min-h-svh w-full max-w-[1440px] gap-4 lg:min-h-[calc(100svh-2rem)]">
         {/* Sidebar desktop — 260 px, fixe dans la coquille */}
-        <aside className="hidden w-[260px] shrink-0 flex-col border-r border-line px-4 py-5 lg:flex">
+        <aside className="sticky top-4 hidden h-[calc(100svh-2rem)] w-[260px] min-w-[260px] max-w-[260px] shrink-0 flex-col rounded-2xl border border-line bg-white px-4 py-5 lg:flex">
           <Link href="/dashboard" className="mb-4 flex items-center px-2">
             <Image
               src="/brand/logo-horizontal.svg"
@@ -241,8 +236,8 @@ export function AppShell({
         ) : null}
 
         {/* Colonne contenu */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="border-b border-line px-4 py-3 md:px-6">
+        <div className="flex min-w-0 flex-1 flex-col bg-white lg:rounded-2xl lg:border lg:border-line">
+          <div className="rounded-none border-b border-line px-4 py-3 md:px-6 lg:rounded-t-2xl">
             <div className="flex items-center gap-2">
               <button
                 type="button"

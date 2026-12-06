@@ -3,17 +3,9 @@ import type { RequestStatus, RequestType } from "@prisma/client";
 import { auth } from "@/auth";
 import { can } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import {
-  Badge,
-  Card,
-  EmptyState,
-  PageHeader,
-  rowClass,
-  tableClass,
-  tdClass,
-  thClass,
-} from "@/components/ui/primitives";
-import { RequestForm, TransitionButtons } from "./request-actions";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/primitives";
+import { TransitionButtons } from "./request-actions";
+import { NewRequestButton } from "./new-request";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +53,7 @@ export default async function DemandesPage() {
     <>
       <PageHeader
         title="Demandes"
+        action={<NewRequestButton />}
         subtitle={
           managesAll
             ? "Toutes les demandes internes du laboratoire."
@@ -68,12 +61,7 @@ export default async function DemandesPage() {
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
-        <Card className="p-5">
-          <RequestForm />
-        </Card>
-
-        {requests.length === 0 ? (
+      {requests.length === 0 ? (
           <EmptyState
             title="Aucune demande pour le moment."
             hint={
@@ -83,70 +71,46 @@ export default async function DemandesPage() {
             }
           />
         ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-hidden">
-              <table className={`${tableClass} table-fixed`}>
-                <thead className="bg-surface">
-                  <tr>
-                    <th className={`${thClass} w-24`}>Déposée le</th>
-                    <th className={thClass}>Objet</th>
-                    <th className={`${thClass} hidden w-36 md:table-cell`}>Type</th>
-                    <th className={`${thClass} hidden w-14 text-right sm:table-cell`}>Qté</th>
-                    <th className={`${thClass} w-28`}>Statut</th>
-                    {managesAll ? <th className={`${thClass} hidden w-36 lg:table-cell`}>Demandeur</th> : null}
-                    {managesAll ? (
-                      <th className={`${thClass} w-36`}>
-                        <span className="sr-only">Actions</span>
-                      </th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {requests.map((request) => (
-                    <tr key={request.id} className={rowClass}>
-                      <td className={`${tdClass} whitespace-nowrap`}>
-                        {dateFormat.format(request.createdAt)}
-                      </td>
-                      <td className={tdClass}>
-                        <span className="font-medium">{request.itemLabel}</span>
-                        <span className="mt-0.5 line-clamp-2 block text-xs text-grey">
-                          {request.justification}
-                        </span>
-                        {request.component ? (
-                          <span className="mt-0.5 block text-xs text-grey">
-                            Composant : {request.component.name}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className={`${tdClass} hidden md:table-cell`}>{TYPE_LABELS[request.type]}</td>
-                      <td className={`${tdClass} hidden text-right font-mono sm:table-cell`}>{request.quantity}</td>
-                      <td className={tdClass}>
-                        <Badge tone={STATUS_TONES[request.status]}>
-                          {STATUS_LABELS[request.status]}
-                        </Badge>
-                      </td>
-                      {managesAll ? (
-                        <td className={`${tdClass} hidden truncate lg:table-cell`}>
-                          {request.requester.fullName}
-                        </td>
-                      ) : null}
-                      {managesAll ? (
-                        <td className={tdClass}>
-                          <TransitionButtons
-                            id={request.id}
-                            itemLabel={request.itemLabel}
-                            status={request.status}
-                          />
-                        </td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <Card className="divide-y divide-line">
+            <div className="flex items-center justify-between px-4 py-3">
+              <h2 className="text-sm font-medium text-grey">
+                {requests.length} demande{requests.length > 1 ? "s" : ""}
+              </h2>
             </div>
-          </Card>
-        )}
-      </div>
+            {requests.map((request) => (
+              <article
+                key={request.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-medium text-navy">{request.itemLabel}</h3>
+                    <Badge tone={STATUS_TONES[request.status]}>
+                      {STATUS_LABELS[request.status]}
+                    </Badge>
+                  </div>
+                  <p className="line-clamp-2 text-sm text-grey">{request.justification}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-grey">
+                    <span>{TYPE_LABELS[request.type]}</span>
+                    <span>Qté {request.quantity}</span>
+                    <span>{dateFormat.format(request.createdAt)}</span>
+                    {managesAll ? <span>{request.requester.fullName}</span> : null}
+                    {request.component ? <span>Composant : {request.component.name}</span> : null}
+                  </div>
+                </div>
+                {managesAll ? (
+                  <div className="shrink-0 sm:pl-4">
+                    <TransitionButtons
+                      id={request.id}
+                      itemLabel={request.itemLabel}
+                      status={request.status}
+                    />
+                  </div>
+                ) : null}
+              </article>
+            ))}
+        </Card>
+      )}
     </>
   );
 }

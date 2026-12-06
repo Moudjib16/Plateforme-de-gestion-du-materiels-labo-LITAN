@@ -119,9 +119,14 @@ export default async function MaterielPage({ searchParams }: Props) {
         subtitle={`${total} matériel${total > 1 ? "s" : ""} dans le catalogue.`}
         action={
           canWrite ? (
-            <Link href="/materiel/nouveau" className={buttonClass("primary")}>
-              Nouveau matériel
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/admin/referentiels" className={buttonClass("secondary")}>
+                Référentiels
+              </Link>
+              <Link href="/materiel/nouveau" className={buttonClass("primary")}>
+                Nouveau matériel
+              </Link>
+            </div>
           ) : undefined
         }
       />

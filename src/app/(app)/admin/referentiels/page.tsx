@@ -16,14 +16,15 @@ type RefItem = { id: string; name: string; contact?: string | null };
 type Resource = {
   key: "categories" | "locations" | "suppliers";
   title: string;
+  singular: string;
   hint: string;
   withContact?: boolean;
 };
 
 const RESOURCES: Resource[] = [
-  { key: "categories", title: "Catégories", hint: "Familles de matériel." },
-  { key: "locations", title: "Emplacements", hint: "Où le matériel est rangé." },
-  { key: "suppliers", title: "Fournisseurs", hint: "Contacts d'achat.", withContact: true },
+  { key: "categories", title: "Catégories", singular: "catégorie", hint: "Familles de matériel." },
+  { key: "locations", title: "Emplacements", singular: "emplacement", hint: "Où le matériel est rangé." },
+  { key: "suppliers", title: "Fournisseurs", singular: "fournisseur", hint: "Contacts d'achat.", withContact: true },
 ];
 
 const FALLBACK_ERROR = "Impossible de joindre le serveur. Réessayez.";
@@ -44,6 +45,7 @@ export default function ReferentielsPage() {
     suppliers: [],
   });
   const [isAdmin, setIsAdmin] = useState(false);
+  const [active, setActive] = useState<Resource["key"]>("categories");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -110,15 +112,36 @@ export default function ReferentielsPage() {
           Chargement…
         </p>
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-3">
-          {RESOURCES.map((resource) => (
-            <ReferentialSection
-              key={resource.key}
-              resource={resource}
-              items={items[resource.key] ?? []}
-              isAdmin={isAdmin}
-              onChanged={load}
-            />
+        <div className="space-y-4">
+          <div role="tablist" aria-label="Type de référentiel" className="flex flex-wrap gap-1 rounded-xl border border-line bg-white p-1">
+            {RESOURCES.map((resource) => {
+              const selected = active === resource.key;
+              return (
+                <button
+                  key={resource.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={selected}
+                  aria-controls={`panel-${resource.key}`}
+                  onClick={() => setActive(resource.key)}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy ${
+                    selected ? "bg-orange/10 text-navy" : "text-grey hover:bg-surface hover:text-navy"
+                  }`}
+                >
+                  {resource.title}
+                </button>
+              );
+            })}
+          </div>
+          {RESOURCES.filter((resource) => resource.key === active).map((resource) => (
+            <div key={resource.key} id={`panel-${resource.key}`} role="tabpanel">
+              <ReferentialSection
+                resource={resource}
+                items={items[resource.key] ?? []}
+                isAdmin={isAdmin}
+                onChanged={load}
+              />
+            </div>
           ))}
         </div>
       )}
@@ -205,7 +228,7 @@ function ReferentialSection({
 
       <form onSubmit={add} noValidate className="mt-4 space-y-2">
         <label htmlFor={fieldId} className="sr-only">
-          Nom de la {resource.title.toLowerCase()} à ajouter
+          Nom de la {resource.singular} à ajouter
         </label>
         <input
           id={fieldId}

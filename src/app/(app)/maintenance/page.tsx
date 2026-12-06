@@ -13,7 +13,7 @@ import {
   tdClass,
   thClass,
 } from "@/components/ui/primitives";
-import { MaintenanceActions } from "./maintenance-actions";
+import { MaintenanceToolbar } from "./maintenance-toolbar";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +66,16 @@ export default async function MaintenancePage() {
       <PageHeader
         title="Maintenance"
         subtitle="Pannes déclarées, interventions et entretiens préventifs du laboratoire."
+        action={
+          <MaintenanceToolbar
+            equipment={equipment}
+            openInterventions={open.map((intervention) => ({
+              id: intervention.id,
+              label: `${intervention.equipment.reference} — ${intervention.equipment.designation} (${formatDate(intervention.date)})`,
+            }))}
+            canManage={can(session.user.role, "intervention:manage")}
+          />
+        }
       />
 
       <div className="space-y-8">
@@ -202,19 +212,7 @@ export default async function MaintenancePage() {
           )}
         </section>
 
-        <section aria-labelledby="actions-title">
-          <h2 id="actions-title" className="mb-3 text-lg font-semibold text-navy">
-            Enregistrer
-          </h2>
-          <MaintenanceActions
-            equipment={equipment}
-            openInterventions={open.map((intervention) => ({
-              id: intervention.id,
-              label: `${intervention.equipment.reference} — ${intervention.equipment.designation} (${formatDate(intervention.date)})`,
-            }))}
-            canManage={can(session.user.role, "intervention:manage")}
-          />
-        </section>
+
       </div>
     </>
   );
