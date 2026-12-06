@@ -1,0 +1,90 @@
+name: User story
+description: Décrire une story du backlog (LIT-xx) avec ses critères d'acceptation.
+title: "LIT-xx · "
+labels: ["user story"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Une story décrit un besoin du point de vue de l'utilisateur. Elle est estimée et planifiée au sprint planning.
+
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: "Format : en tant que …, je veux … afin de …"
+      placeholder: En tant que membre, je veux demander un emprunt afin d'utiliser un matériel.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d'acceptation
+      description: Un critère vérifiable par ligne, au format checklist.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorité (MoSCoW)
+      options:
+        - Must
+        - Should
+        - Could
+    validations:
+      required: true
+
+  - type: dropdown
+    id: points
+    attributes:
+      label: Points (Fibonacci)
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "5"
+        - "8"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      options:
+        - Sprint 0
+        - Sprint 1
+        - Sprint 2
+        - Sprint 3
+        - Sprint 4
+        - Release
+    validations:
+      required: true
+
+  - type: dropdown
+    id: owner
+    attributes:
+      label: Responsable
+      options:
+        - Mokrane
+        - Islem
+        - Kadache
+        - Abdelmoudjib
+        - Kara
+    validations:
+      required: true
+
+  - type: input
+    id: dates
+    attributes:
+      label: Dates du sprint
+      placeholder: du 1er au 7 décembre 2026
+
+  - type: markdown
+    attributes:
+      value: |
+        **Definition of Done** — critères vérifiés par Mokrane, PR relue et approuvée, tests au vert, Chrome/Firefox/Edge, interface en français. Détail dans `docs/scrum.md`.
