@@ -11,6 +11,7 @@ Index des documents techniques. Le backlog et les sprints vivent dans les issues
 | [scrum.md](scrum.md) | Rôles, calendrier des sprints, cérémonies (dont le daily à 09h00), Definition of Done |
 | [adr/001-stack.md](adr/001-stack.md) | Décision 001 : choix de la stack |
 | [conception/modele-donnees.md](conception/modele-donnees.md) | Modèle conceptuel et diagrammes de classes (avant le schéma Prisma) |
+| [conception/roles-permissions.md](conception/roles-permissions.md) | Matrice détaillée action × rôle (LIT-01 à LIT-26) |
 
 ## Ordre de lecture
 
