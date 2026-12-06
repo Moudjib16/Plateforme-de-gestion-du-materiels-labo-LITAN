@@ -56,10 +56,11 @@ model Supplier { id String @id @default(cuid()) name String @unique contact Stri
 ```
 
 **Contraintes**
-- `reference` unique (insensible à la casse via index `lower(reference)` en migration SQL).
+- `reference` unique (index `Equipment_reference_key`). Insensible à la casse parce que la validation (`src/lib/validation/equipment.ts`) la met en majuscules avant toute écriture ; il n'y a pas d'index `lower(reference)` en base. Doublon → 409.
 - Une catégorie / localisation / fournisseur référencé par un matériel ne peut pas être supprimé : `onDelete: Restrict` + contrôle applicatif renvoyant 409.
 - Archivage : `isArchived = true` + `status = ARCHIVED` ; le matériel disparaît du catalogue mais reste dans l'historique.
 - `status` et `currentUserId` dérivent des emprunts/affectations : un seul point d'écriture (`LoanService`, `EquipmentService`), jamais saisis librement.
+- Exception, l'enregistrement (LIT-04) : il fixe l'état de départ d'un matériel déjà présent au labo. États permis : `AVAILABLE`, `ASSIGNED`, `MAINTENANCE`, `BROKEN` (`LOANED` naît d'un emprunt, `ARCHIVED` de LIT-05). `currentUserId` est renseigné si et seulement si l'état est `ASSIGNED`.
 
 ## Stock des composants
 

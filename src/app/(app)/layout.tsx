@@ -1,0 +1,54 @@
+import Image from "next/image";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth, signOut } from "@/auth";
+import { app, roleLabels } from "@/lib/i18n/fr";
+
+/** Cadre des pages connectées : en-tête logo + filet, contenu sur fond surface. */
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const session = await auth();
+  if (!session) redirect("/login");
+
+  return (
+    <>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <Link
+            href="/"
+            className="rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          >
+            <Image
+              src="/brand/logo-horizontal.svg"
+              alt="LİTAN"
+              width={128}
+              height={32}
+              priority
+              className="h-8 w-auto"
+            />
+          </Link>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm text-grey sm:inline">{session.user.name}</span>
+            <span className="hidden rounded bg-surface px-2 py-0.5 text-xs font-medium text-grey sm:inline">
+              {roleLabels[session.user.role]}
+            </span>
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
+            >
+              <button
+                type="submit"
+                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                {app.signOut}
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">{children}</main>
+    </>
+  );
+}
