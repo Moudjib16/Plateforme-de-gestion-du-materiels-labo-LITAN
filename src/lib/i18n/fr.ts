@@ -81,6 +81,29 @@ export const equipmentForm = {
   unknown: "L'enregistrement a échoué. Réessayez dans un instant.",
 } as const;
 
+export const equipmentDetail = {
+  eyebrow: "Inventaire",
+  back: "Retour au catalogue",
+  archivedNotice:
+    "Ce matériel est archivé : il ne figure plus dans le catalogue, mais son historique reste consultable.",
+  archive: "Archiver",
+  archiving: "Archivage…",
+  restore: "Restaurer",
+  restoring: "Restauration…",
+  confirmArchive: (reference: string) =>
+    `Archiver ${reference} ? Il quittera le catalogue mais restera consultable dans l'historique.`,
+  confirmRestore: (reference: string) =>
+    `Restaurer ${reference} ? Il réapparaîtra dans le catalogue.`,
+  confirm: "Confirmer",
+  cancel: "Annuler",
+  archiveFailed: "L'archivage a échoué. Réessayez dans un instant.",
+  restoreFailed: "La restauration a échoué. Réessayez dans un instant.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  detailTitle: "Informations",
+  none: "—",
+  noNote: "Aucune note.",
+} as const;
+
 export const userFields = {
   username: "Identifiant",
   fullName: "Nom complet",

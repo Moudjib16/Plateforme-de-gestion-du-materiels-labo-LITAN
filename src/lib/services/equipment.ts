@@ -1,11 +1,22 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type EquipmentStatus } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import type { Pagination } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
-import type { CreateEquipmentInput } from "@/lib/validation/equipment";
+import {
+  INITIAL_STATUSES,
+  type CreateEquipmentInput,
+  type UpdateEquipmentInput,
+} from "@/lib/validation/equipment";
 
 type FieldIssue = { field: string; message: string };
+
+type ReferenceCheck = {
+  categoryId: string | null;
+  supplierId?: string | null;
+  locationId?: string | null;
+  currentUserId?: string | null;
+};
 
 /**
  * LIT-04 : enregistre un matériel et sa trace d'audit dans la même transaction.
@@ -63,15 +74,19 @@ export async function createEquipment(input: CreateEquipmentInput, actorId: stri
 }
 
 /** Une liste du formulaire ne propose que des valeurs actives ; on le revérifie ici, dans la transaction. */
-async function assertReferencesUsable(tx: Prisma.TransactionClient, input: CreateEquipmentInput) {
+async function assertReferencesUsable(tx: Prisma.TransactionClient, input: ReferenceCheck) {
   const issues: FieldIssue[] = [];
 
-  const category = await tx.category.findUnique({
-    where: { id: input.categoryId },
-    select: { isArchived: true },
-  });
-  if (!category || category.isArchived) {
-    issues.push({ field: "categoryId", message: "Catégorie introuvable ou archivée." });
+  if (!input.categoryId) {
+    issues.push({ field: "categoryId", message: "Choisissez une catégorie." });
+  } else {
+    const category = await tx.category.findUnique({
+      where: { id: input.categoryId },
+      select: { isArchived: true },
+    });
+    if (!category || category.isArchived) {
+      issues.push({ field: "categoryId", message: "Catégorie introuvable ou archivée." });
+    }
   }
 
   if (input.supplierId) {
@@ -163,3 +178,218 @@ export async function getEquipmentFormOptions() {
 }
 
 export type EquipmentFormOptions = Awaited<ReturnType<typeof getEquipmentFormOptions>>;
+
+/** LIT-05 : lecture d'une fiche, y compris archivée — c'est ce qui la garde consultable. */
+export async function getEquipment(id: string) {
+  const equipment = await prisma.equipment.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      reference: true,
+      designation: true,
+      status: true,
+      isArchived: true,
+      acquisitionDate: true,
+      notes: true,
+      createdAt: true,
+      updatedAt: true,
+      categoryId: true,
+      supplierId: true,
+      locationId: true,
+      currentUserId: true,
+      category: { select: { id: true, name: true } },
+      supplier: { select: { id: true, name: true, contact: true } },
+      location: { select: { id: true, name: true } },
+      currentUser: { select: { id: true, fullName: true } },
+    },
+  });
+  if (!equipment) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+  return equipment;
+}
+
+/**
+ * LIT-05 : corriger une fiche sans la perdre. Un matériel archivé se restaure
+ * d'abord : le modifier en douce changerait un historique que le catalogue ne
+ * montre plus. Un champ absent ne change pas ; `null` efface un champ facultatif.
+ */
+export async function updateEquipment(id: string, input: UpdateEquipmentInput, actorId: string) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await tx.equipment.findUnique({
+        where: { id },
+        select: {
+          categoryId: true,
+          supplierId: true,
+          locationId: true,
+          currentUserId: true,
+          status: true,
+          isArchived: true,
+        },
+      });
+      if (!existing) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+      if (existing.isArchived) {
+        throw new ApiError("CONFLICT", 409, "Ce matériel est archivé : restaurez-le avant de le modifier.");
+      }
+
+      const merged = {
+        categoryId: existing.categoryId,
+        supplierId: existing.supplierId,
+        locationId: existing.locationId,
+        currentUserId: existing.currentUserId,
+        status: existing.status,
+      };
+      for (const [key, value] of Object.entries(input)) {
+        if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
+      }
+
+      await assertReferencesUsable(tx, merged);
+      assertHolderCoherence(merged);
+
+      const data: Prisma.EquipmentUncheckedUpdateInput = {
+        ...(input.designation !== undefined ? { designation: input.designation } : {}),
+        ...(input.reference !== undefined ? { reference: input.reference } : {}),
+        ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        ...(input.supplierId !== undefined ? { supplierId: input.supplierId } : {}),
+        ...(input.acquisitionDate !== undefined
+          ? { acquisitionDate: input.acquisitionDate ? new Date(input.acquisitionDate) : null }
+          : {}),
+        ...(input.locationId !== undefined ? { locationId: input.locationId } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.currentUserId !== undefined ? { currentUserId: input.currentUserId } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      };
+
+      const equipment = await tx.equipment.update({ where: { id }, data });
+
+      await audit(tx, {
+        userId: actorId,
+        action: "EQUIPMENT_UPDATE",
+        entityType: "Equipment",
+        entityId: id,
+        payload: { reference: equipment.reference, fields: Object.keys(input) },
+      });
+
+      return equipment;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error, "reference")) {
+      throw new ApiError("CONFLICT", 409, "Cette référence existe déjà.", [
+        {
+          field: "reference",
+          message: input.reference
+            ? `La référence « ${input.reference} » appartient déjà à un autre matériel.`
+            : "Cette référence existe déjà.",
+        },
+      ]);
+    }
+    throw error;
+  }
+}
+
+/**
+ * LIT-05 : archiver, jamais effacer. `isArchived` sort la ligne du catalogue,
+ * `ARCHIVED` la rend lisible dans les listes qui montrent l'historique, et la
+ * trace d'audit la garde. Un emprunt en attente ou validé bloque l'archivage.
+ */
+export async function archiveEquipment(id: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.equipment.findUnique({
+      where: { id },
+      select: { id: true, reference: true, status: true, isArchived: true },
+    });
+    if (!existing) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+    if (existing.isArchived) return existing;
+
+    const activeLoan = await tx.loan.findFirst({
+      where: { equipmentId: id, status: { in: ["PENDING", "APPROVED"] } },
+      select: { id: true },
+    });
+    if (activeLoan || existing.status === "LOANED") {
+      throw new ApiError(
+        "EQUIPMENT_ON_LOAN",
+        409,
+        "Ce matériel est engagé dans un emprunt en attente ou validé : terminez l'emprunt avant de l'archiver.",
+      );
+    }
+
+    const equipment = await tx.equipment.update({
+      where: { id },
+      data: { isArchived: true, status: "ARCHIVED" },
+      select: { id: true, reference: true, status: true, isArchived: true },
+    });
+
+    await audit(tx, {
+      userId: actorId,
+      action: "EQUIPMENT_ARCHIVE",
+      entityType: "Equipment",
+      entityId: id,
+      payload: { reference: existing.reference, previousStatus: existing.status },
+    });
+
+    return equipment;
+  });
+}
+
+/** LIT-05 : restaurer remet le matériel dans le catalogue, avec son état précédent. */
+export async function restoreEquipment(id: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.equipment.findUnique({
+      where: { id },
+      select: { id: true, reference: true, status: true, currentUserId: true, isArchived: true },
+    });
+    if (!existing) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+    if (!existing.isArchived) return existing;
+
+    const lastArchive = await tx.auditLog.findFirst({
+      where: { entityId: id, action: "EQUIPMENT_ARCHIVE" },
+      orderBy: { createdAt: "desc" },
+      select: { payload: true },
+    });
+    const archivedStatus = readPreviousStatus(lastArchive?.payload);
+    // Un matériel affecté dont le détenteur a disparu ne peut pas revenir « Affecté ».
+    const previousStatus =
+      archivedStatus === "ASSIGNED" && !existing.currentUserId ? "AVAILABLE" : archivedStatus;
+
+    const equipment = await tx.equipment.update({
+      where: { id },
+      data: { isArchived: false, status: previousStatus },
+    });
+
+    await audit(tx, {
+      userId: actorId,
+      action: "EQUIPMENT_RESTORE",
+      entityType: "Equipment",
+      entityId: id,
+      payload: { reference: existing.reference, restoredStatus: previousStatus },
+    });
+
+    return equipment;
+  });
+}
+
+type HolderState = {
+  status: string;
+  currentUserId?: string | null;
+};
+
+/** Même règle qu'à la création, vérifiée sur la ligne fusionnée. */
+function assertHolderCoherence(row: HolderState) {
+  if (row.status === "ASSIGNED" && !row.currentUserId) {
+    throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
+      { field: "currentUserId", message: "Indiquez à qui le matériel est affecté." },
+    ]);
+  }
+  if (row.currentUserId && row.status !== "ASSIGNED") {
+    throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
+      { field: "status", message: "Un matériel confié à quelqu'un est à l'état « Affecté »." },
+    ]);
+  }
+}
+
+function readPreviousStatus(payload: Prisma.JsonValue | null | undefined): EquipmentStatus {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return "AVAILABLE";
+  const value = (payload as { previousStatus?: unknown }).previousStatus;
+  return typeof value === "string" && (INITIAL_STATUSES as readonly string[]).includes(value)
+    ? (value as EquipmentStatus)
+    : "AVAILABLE";
+}

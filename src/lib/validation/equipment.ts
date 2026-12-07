@@ -66,3 +66,51 @@ export const createEquipmentSchema = z
   });
 
 export type CreateEquipmentInput = z.infer<typeof createEquipmentSchema>;
+
+const blankToNull = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? null : value;
+
+const nullableId = z.preprocess(
+  blankToNull,
+  z.union([z.cuid("Valeur invalide"), z.null()]).optional(),
+);
+
+const nullableDate = z.preprocess(
+  blankToNull,
+  z.union([z.iso.date("Date invalide"), z.null()]).optional(),
+);
+
+const nullableNotes = z.preprocess(
+  blankToNull,
+  z.union([z.string().trim().max(2000, "2000 caractères maximum"), z.null()]).optional(),
+);
+
+/**
+ * LIT-05 : mise à jour partielle. Un champ absent ne change pas ; `null` ou
+ * une chaîne vide efface un champ facultatif. La cohérence « Affecté ⇔
+ * utilisateur actuel » se juge sur la ligne fusionnée, dans le service.
+ */
+export const updateEquipmentSchema = z.object({
+  designation: z
+    .string("Champ obligatoire")
+    .trim()
+    .min(1, "Champ obligatoire")
+    .max(255, "255 caractères maximum")
+    .optional(),
+  reference: z
+    .string("Champ obligatoire")
+    .trim()
+    .min(1, "Champ obligatoire")
+    .max(64, "64 caractères maximum")
+    .transform((value) => value.toUpperCase())
+    .optional(),
+  categoryId: z.cuid("Choisissez une catégorie").optional(),
+  supplierId: nullableId,
+  acquisitionDate: nullableDate,
+  locationId: nullableId,
+  status: z.enum(INITIAL_STATUSES, "Choisissez un état").optional(),
+  currentUserId: nullableId,
+  notes: nullableNotes,
+});
+
+export type UpdateEquipmentInput = z.infer<typeof updateEquipmentSchema>;

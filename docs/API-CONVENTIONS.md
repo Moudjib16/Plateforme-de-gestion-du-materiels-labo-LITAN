@@ -10,9 +10,11 @@ Contrat unique des route handlers Next.js (`src/app/api/**`). Toute route qui s'
 /api/<resource>/[id]/<action>   action métier explicite (rare)
 ```
 
-Ressources : `users`, `equipment`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
+Ressources : `users`, `equipment`, `equipment/[id]/restore`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
 
-Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`approve`, `return`).
+Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`approve`, `return`, `restore`).
+
+LIT-05 : `DELETE /api/equipment/[id]` archive (204) et `POST /api/equipment/[id]/restore` restaure (200). Un emprunt `PENDING` ou `APPROVED` renvoie `409 EQUIPMENT_ON_LOAN`.
 
 ## Réponses
 
