@@ -91,7 +91,14 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
                   key={item.id}
                   className={`border-b border-line last:border-b-0 ${item.id === created?.id ? "bg-surface" : ""}`}
                 >
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-navy">{item.reference}</td>
+                  <td className="whitespace-nowrap px-4 py-3 font-mono">
+                    <Link
+                      href={`/materiel/${item.id}`}
+                      className="rounded-sm text-navy underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                    >
+                      {item.reference}
+                    </Link>
+                  </td>
                   <td className="px-4 py-3 text-navy">{item.designation}</td>
                   <td className="hidden px-4 py-3 text-navy md:table-cell">{item.category.name}</td>
                   <td className="hidden px-4 py-3 text-navy md:table-cell">

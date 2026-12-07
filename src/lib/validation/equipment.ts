@@ -66,3 +66,28 @@ export const createEquipmentSchema = z
   });
 
 export type CreateEquipmentInput = z.infer<typeof createEquipmentSchema>;
+
+/**
+ * LIT-05 : mise à jour partielle. Aucune règle croisée ici : la cohérence
+ * « affecté ⇔ utilisateur actuel » se juge sur la ligne fusionnée, dans le
+ * service, à un seul endroit (CLAUDE.md : une seule source par règle).
+ */
+export const updateEquipmentSchema = z.object({
+  designation: z.string("Champ obligatoire").trim().min(1, "Champ obligatoire").max(255, "255 caractères maximum").optional(),
+  reference: z
+    .string("Champ obligatoire")
+    .trim()
+    .min(1, "Champ obligatoire")
+    .max(64, "64 caractères maximum")
+    .transform((value) => value.toUpperCase())
+    .optional(),
+  categoryId: z.preprocess(blankToUndefined, z.cuid("Choisissez une catégorie").optional()),
+  supplierId: optionalId,
+  acquisitionDate: z.preprocess(blankToUndefined, z.iso.date("Date invalide").optional()),
+  locationId: optionalId,
+  status: z.enum(INITIAL_STATUSES, "Choisissez un état").optional(),
+  currentUserId: optionalId,
+  notes: z.preprocess(blankToUndefined, z.string().trim().max(2000, "2000 caractères maximum").optional()),
+});
+
+export type UpdateEquipmentInput = z.infer<typeof updateEquipmentSchema>;
