@@ -9,7 +9,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
  *
  * La session est simulée : seul le contrôle de permission est traversé, pas Auth.js.
  */
-const HAS_DB = Boolean(process.env.DATABASE_URL);
+/**
+ * Une variable DATABASE_URL renseignée ne prouve pas qu'une base écoute : la CI
+ * de `rami-dev` la définit sans service PostgreSQL. On sonde réellement.
+ */
+const hasUrl = Boolean(process.env.DATABASE_URL);
+const dbUp = hasUrl
+  ? await prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false)
+  : false;
 
 const { session } = vi.hoisted(() => ({
   session: { user: { id: "unset", role: "ADMIN" as const, name: "test-admin" } },
@@ -39,7 +46,7 @@ let usedCategoryId = "";
 let freeCategoryId = "";
 
 beforeAll(async () => {
-  if (!HAS_DB) return;
+  if (!dbUp) return;
   // Compte dédié : la CI n'a pas de seed, et le journal référence l'auteur.
   const admin = await prisma.user.upsert({
     where: { username: "test-acceptation" },
@@ -56,7 +63,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (!HAS_DB) return;
+  if (!dbUp) return;
   await prisma.auditLog.deleteMany({ where: { entityId: { in: [equipmentId, usedCategoryId, freeCategoryId] } } });
   if (equipmentId) await prisma.equipment.deleteMany({ where: { id: equipmentId } });
   await prisma.category.deleteMany({ where: { id: { in: [usedCategoryId, freeCategoryId].filter(Boolean) } } });
@@ -64,7 +71,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe.skipIf(!HAS_DB)("LIT-06 — référentiels", () => {
+describe.skipIf(!dbUp)("LIT-06 — référentiels", () => {
   it("refuse de supprimer une catégorie utilisée par un matériel", async () => {
     const category = await createCategory(post("http://test/api/categories", { name: usedCategory }));
     expect(category.status).toBe(201);
@@ -100,7 +107,7 @@ describe.skipIf(!HAS_DB)("LIT-06 — référentiels", () => {
   });
 });
 
-describe.skipIf(!HAS_DB)("LIT-05 — archivage d'un matériel", () => {
+describe.skipIf(!dbUp)("LIT-05 — archivage d'un matériel", () => {
   it("sort le matériel du catalogue, le garde accessible et journalise l'archivage", async () => {
     const before = await listEquipment(new Request("http://test/api/equipment?search=" + reference));
     const beforeBody = (await before.json()) as { total: number; items: { id: string }[] };
