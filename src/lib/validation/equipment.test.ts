@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEquipmentSchema } from "./equipment";
+import { createEquipmentSchema, updateEquipmentSchema } from "./equipment";
 
 const CATEGORY = "clx0000000000000000000001";
 const HOLDER = "clx0000000000000000000002";
@@ -13,6 +13,12 @@ const valid = {
 
 function issues(input: unknown) {
   const result = createEquipmentSchema.safeParse(input);
+  if (result.success) return {};
+  return Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message]));
+}
+
+function updateIssues(input: unknown) {
+  const result = updateEquipmentSchema.safeParse(input);
   if (result.success) return {};
   return Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message]));
 }
@@ -77,5 +83,55 @@ describe("createEquipmentSchema", () => {
     expect(issues({ ...valid, currentUserId: HOLDER })).toEqual({
       status: "Un matériel confié à quelqu'un est à l'état « Affecté ».",
     });
+  });
+});
+
+describe("updateEquipmentSchema", () => {
+  it("accepte une mise à jour partielle d'un seul champ", () => {
+    expect(updateEquipmentSchema.parse({ designation: "Oscilloscope de table" })).toEqual({
+      designation: "Oscilloscope de table",
+    });
+  });
+
+  it("met la référence en majuscules", () => {
+    expect(updateEquipmentSchema.parse({ reference: " lit-osc-002 " }).reference).toBe("LIT-OSC-002");
+  });
+
+  it("refuse une catégorie vide : elle est obligatoire", () => {
+    expect(updateIssues({ categoryId: "" })).toEqual({
+      categoryId: "Choisissez une catégorie",
+    });
+  });
+
+  it("refuse les états « Emprunté » et « Archivé »", () => {
+    expect(updateIssues({ status: "LOANED" })).toEqual({ status: "Choisissez un état" });
+    expect(updateIssues({ status: "ARCHIVED" })).toEqual({ status: "Choisissez un état" });
+  });
+
+  it("efface les champs facultatifs laissés vides", () => {
+    const parsed = updateEquipmentSchema.parse({
+      supplierId: "",
+      locationId: "",
+      currentUserId: "",
+      acquisitionDate: "",
+      notes: "   ",
+    });
+    expect(parsed).toMatchObject({
+      supplierId: null,
+      locationId: null,
+      currentUserId: null,
+      acquisitionDate: null,
+      notes: null,
+    });
+  });
+
+  it("accepte null pour effacer explicitement un champ facultatif", () => {
+    expect(
+      updateEquipmentSchema.parse({ supplierId: null, locationId: null, currentUserId: null, notes: null }),
+    ).toMatchObject({ supplierId: null, locationId: null, currentUserId: null, notes: null });
+  });
+
+  it("refuse une désignation vide", () => {
+    expect(updateIssues({ designation: "  " })).toEqual({ designation: "Champ obligatoire" });
   });
 });

@@ -74,11 +74,39 @@ export const equipmentForm = {
     "Aucune catégorie active. Il faut au moins une catégorie pour enregistrer un matériel.",
   submit: "Enregistrer",
   submitting: "Enregistrement…",
+  save: "Enregistrer les modifications",
+  saving: "Enregistrement…",
+  loanLockedHint: "Matériel emprunté : le statut et le détenteur se gèrent depuis l'emprunt.",
   cancel: "Annuler",
   fixErrors: "Corrigez les champs signalés.",
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'enregistrement a échoué. Réessayez dans un instant.",
+} as const;
+
+export const equipmentDetail = {
+  eyebrow: "Inventaire",
+  back: "Retour au catalogue",
+  archivedNotice:
+    "Ce matériel est archivé : il ne figure plus dans le catalogue, mais son historique reste consultable.",
+  archive: "Archiver",
+  archiving: "Archivage…",
+  restore: "Restaurer",
+  restoring: "Restauration…",
+  confirmArchive: (reference: string) =>
+    `Archiver ${reference} ? Il quittera le catalogue mais restera consultable dans l'historique.`,
+  confirmRestore: (reference: string) =>
+    `Restaurer ${reference} ? Il réapparaîtra dans le catalogue.`,
+  confirm: "Confirmer",
+  cancel: "Annuler",
+  archiveFailed: "L'archivage a échoué. Réessayez dans un instant.",
+  restoreFailed: "La restauration a échoué. Réessayez dans un instant.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  detailTitle: "Informations",
+  editTitle: "Modifier le matériel",
+  editSubtitle: "Corrigez les informations sans archiver le matériel.",
+  none: "—",
+  noNote: "Aucune note.",
 } as const;
 
 export const userFields = {

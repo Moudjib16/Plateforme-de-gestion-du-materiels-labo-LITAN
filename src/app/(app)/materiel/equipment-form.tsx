@@ -4,10 +4,15 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import type { EquipmentStatus } from "@prisma/client";
 import { Field as BaseField, controlClass as control } from "@/components/field";
 import { equipmentFields, equipmentForm, equipmentStatusLabels } from "@/lib/i18n/fr";
 import type { EquipmentFormOptions } from "@/lib/services/equipment";
-import { createEquipmentSchema, INITIAL_STATUSES } from "@/lib/validation/equipment";
+import {
+  createEquipmentSchema,
+  INITIAL_STATUSES,
+  updateEquipmentSchema,
+} from "@/lib/validation/equipment";
 
 type FieldName = keyof typeof equipmentFields;
 type FieldErrors = Partial<Record<FieldName, string>>;
@@ -29,12 +34,55 @@ function toFieldErrors(issues: readonly { field: string; message: string }[]): F
   return errors;
 }
 
-export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
+export type EditableEquipment = {
+  id: string;
+  designation: string;
+  reference: string;
+  categoryId: string;
+  categoryName: string;
+  supplierId: string | null;
+  supplierName: string | null;
+  acquisitionDate: string | null;
+  locationId: string | null;
+  locationName: string | null;
+  status: EquipmentStatus;
+  currentUserId: string | null;
+  currentUserName: string | null;
+  notes: string | null;
+};
+
+type Props = {
+  options: EquipmentFormOptions;
+  equipment?: EditableEquipment;
+  cancelHref: string;
+};
+
+/**
+ * LIT-04/LIT-05 : même formulaire pour créer et modifier. En modification, seuls
+ * les champs réellement changés sont envoyés (PATCH partiel) ; le statut et le
+ * détenteur d'un matériel prêté restent gérés par l'emprunt.
+ */
+export function EquipmentForm({ options, equipment, cancelHref }: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  const statusLocked = equipment?.status === "LOANED";
+  const initial = equipment
+    ? {
+        designation: equipment.designation,
+        reference: equipment.reference,
+        categoryId: equipment.categoryId,
+        supplierId: equipment.supplierId ?? "",
+        acquisitionDate: equipment.acquisitionDate ?? "",
+        locationId: equipment.locationId ?? "",
+        status: equipment.status,
+        currentUserId: equipment.currentUserId ?? "",
+        notes: equipment.notes ?? "",
+      }
+    : null;
 
   function showErrors(next: FieldErrors, message: string) {
     setErrors(next);
@@ -47,8 +95,24 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
     event.preventDefault();
     if (pending) return;
 
-    const values = Object.fromEntries(new FormData(event.currentTarget));
-    const parsed = createEquipmentSchema.safeParse(values);
+    const values: Record<string, unknown> = Object.fromEntries(new FormData(event.currentTarget));
+
+    // PATCH partiel : on n'envoie que les champs modifiés. Une catégorie
+    // archivée ailleurs ne doit pas bloquer la modification des notes.
+    if (initial) {
+      if (statusLocked) {
+        delete values.status;
+        delete values.currentUserId;
+      }
+      for (const [key, value] of Object.entries(initial)) {
+        if (key === "status" && statusLocked) continue;
+        if (key === "currentUserId" && statusLocked) continue;
+        if (String(values[key] ?? "") === String(value ?? "")) delete values[key];
+      }
+    }
+
+    const schema = equipment ? updateEquipmentSchema : createEquipmentSchema;
+    const parsed = schema.safeParse(values);
     if (!parsed.success) {
       const issues = parsed.error.issues.map((i) => ({
         field: String(i.path[0]),
@@ -62,15 +126,20 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
     setErrors({});
     setFormError(null);
     try {
-      const response = await fetch("/api/equipment", {
-        method: "POST",
+      const response = await fetch(equipment ? `/api/equipment/${equipment.id}` : "/api/equipment", {
+        method: equipment ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
 
       if (response.ok) {
-        const created = (await response.json()) as { id: string };
-        router.push(`/catalogue?nouveau=${encodeURIComponent(created.id)}`);
+        if (equipment) {
+          router.push(`/materiel/${equipment.id}`);
+          router.refresh();
+        } else {
+          const created = (await response.json()) as { id: string };
+          router.push(`/catalogue?nouveau=${encodeURIComponent(created.id)}`);
+        }
         return;
       }
 
@@ -108,7 +177,14 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
         </legend>
         <div className="clear-both grid gap-4 sm:grid-cols-2">
           <Field name="designation" required error={errors.designation}>
-            {(aria) => <input {...aria} maxLength={255} className={control} />}
+            {(aria) => (
+              <input
+                {...aria}
+                defaultValue={equipment?.designation ?? ""}
+                maxLength={255}
+                className={control}
+              />
+            )}
           </Field>
           <Field
             name="reference"
@@ -119,6 +195,7 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
             {(aria) => (
               <input
                 {...aria}
+                defaultValue={equipment?.reference ?? ""}
                 maxLength={64}
                 autoCapitalize="characters"
                 spellCheck={false}
@@ -128,8 +205,11 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
           </Field>
           <Field name="categoryId" required error={errors.categoryId}>
             {(aria) => (
-              <select {...aria} defaultValue="" className={control}>
+              <select {...aria} defaultValue={equipment?.categoryId ?? ""} className={control}>
                 <option value="">{equipmentForm.choose}</option>
+                {equipment && !options.categories.some((row) => row.id === equipment.categoryId) ? (
+                  <option value={equipment.categoryId}>{equipment.categoryName} (archivé)</option>
+                ) : null}
                 {options.categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -140,8 +220,12 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
           </Field>
           <Field name="supplierId" error={errors.supplierId}>
             {(aria) => (
-              <select {...aria} defaultValue="" className={control}>
+              <select {...aria} defaultValue={equipment?.supplierId ?? ""} className={control}>
                 <option value="">{equipmentForm.notSet}</option>
+                {equipment?.supplierId &&
+                !options.suppliers.some((row) => row.id === equipment.supplierId) ? (
+                  <option value={equipment.supplierId}>{equipment.supplierName} (archivé)</option>
+                ) : null}
                 {options.suppliers.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
                     {supplier.name}
@@ -159,12 +243,23 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
         </legend>
         <div className="clear-both grid gap-4 sm:grid-cols-3">
           <Field name="acquisitionDate" error={errors.acquisitionDate}>
-            {(aria) => <input {...aria} type="date" className={control} />}
+            {(aria) => (
+              <input
+                {...aria}
+                type="date"
+                defaultValue={equipment?.acquisitionDate ?? ""}
+                className={control}
+              />
+            )}
           </Field>
           <Field name="locationId" error={errors.locationId}>
             {(aria) => (
-              <select {...aria} defaultValue="" className={control}>
+              <select {...aria} defaultValue={equipment?.locationId ?? ""} className={control}>
                 <option value="">{equipmentForm.notSet}</option>
+                {equipment?.locationId &&
+                !options.locations.some((row) => row.id === equipment.locationId) ? (
+                  <option value={equipment.locationId}>{equipment.locationName} (archivé)</option>
+                ) : null}
                 {options.locations.map((location) => (
                   <option key={location.id} value={location.id}>
                     {location.name}
@@ -173,18 +268,27 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
               </select>
             )}
           </Field>
-          <Field name="status" required error={errors.status}>
-            {(aria) => (
-              <select {...aria} defaultValue="AVAILABLE" className={control}>
-                {INITIAL_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {equipmentStatusLabels[status]}
-                  </option>
-                ))}
-              </select>
-            )}
+          <Field name="status" required={!statusLocked} error={errors.status}>
+            {(aria) =>
+              statusLocked ? (
+                <div className="mt-1 flex h-11 items-center rounded-md border border-line bg-surface px-3 text-base text-grey">
+                  {equipmentStatusLabels[equipment.status]}
+                </div>
+              ) : (
+                <select {...aria} defaultValue={equipment?.status ?? "AVAILABLE"} className={control}>
+                  {INITIAL_STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {equipmentStatusLabels[status]}
+                    </option>
+                  ))}
+                </select>
+              )
+            }
           </Field>
         </div>
+        {statusLocked ? (
+          <p className="mt-3 text-sm text-grey">{equipmentForm.loanLockedHint}</p>
+        ) : null}
       </fieldset>
 
       <fieldset className="rounded-xl border border-line bg-white p-5">
@@ -198,16 +302,28 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
             error={errors.currentUserId}
             className="sm:max-w-sm"
           >
-            {(aria) => (
-              <select {...aria} defaultValue="" className={control}>
-                <option value="">{equipmentForm.nobody}</option>
-                {options.users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.fullName} ({user.username})
-                  </option>
-                ))}
-              </select>
-            )}
+            {(aria) =>
+              statusLocked ? (
+                <div className="mt-1 flex h-11 items-center rounded-md border border-line bg-surface px-3 text-base text-grey">
+                  {equipment.currentUserName ?? equipmentForm.nobody}
+                </div>
+              ) : (
+                <select {...aria} defaultValue={equipment?.currentUserId ?? ""} className={control}>
+                  <option value="">{equipmentForm.nobody}</option>
+                  {equipment?.currentUserId &&
+                  !options.users.some((row) => row.id === equipment.currentUserId) ? (
+                    <option value={equipment.currentUserId}>
+                      {equipment.currentUserName} (désactivé)
+                    </option>
+                  ) : null}
+                  {options.users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.fullName} ({user.username})
+                    </option>
+                  ))}
+                </select>
+              )
+            }
           </Field>
           <Field name="notes" hint={equipmentForm.notesHint} error={errors.notes}>
             {(aria) => (
@@ -215,6 +331,7 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
                 {...aria}
                 rows={3}
                 maxLength={2000}
+                defaultValue={equipment?.notes ?? ""}
                 className={`${control} h-auto py-2`}
               />
             )}
@@ -224,7 +341,7 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Link
-          href="/catalogue"
+          href={cancelHref}
           className="inline-flex h-11 items-center justify-center rounded-md border border-line bg-white px-4 text-base font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
         >
           {equipmentForm.cancel}
@@ -238,7 +355,13 @@ export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
           {pending ? (
             <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
           ) : null}
-          {pending ? equipmentForm.submitting : equipmentForm.submit}
+          {pending
+            ? equipment
+              ? equipmentForm.saving
+              : equipmentForm.submitting
+            : equipment
+              ? equipmentForm.save
+              : equipmentForm.submit}
         </button>
       </div>
     </form>
