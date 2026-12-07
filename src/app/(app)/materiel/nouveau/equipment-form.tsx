@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { Field as BaseField, controlClass as control } from "@/components/field";
 import { equipmentFields, equipmentForm, equipmentStatusLabels } from "@/lib/i18n/fr";
 import type { EquipmentFormOptions } from "@/lib/services/equipment";
 import { createEquipmentSchema, INITIAL_STATUSES } from "@/lib/validation/equipment";
@@ -11,12 +12,13 @@ import { createEquipmentSchema, INITIAL_STATUSES } from "@/lib/validation/equipm
 type FieldName = keyof typeof equipmentFields;
 type FieldErrors = Partial<Record<FieldName, string>>;
 
+/** Libellé tiré de `equipmentFields` (ordre du cahier des charges, §3.1). */
+function Field(props: Omit<React.ComponentProps<typeof BaseField<FieldName>>, "label">) {
+  return <BaseField {...props} label={equipmentFields[props.name]} />;
+}
+
 // Ordre du cahier des charges (§3.1) : sert aussi à placer le focus sur la première erreur.
 const FIELD_ORDER = Object.keys(equipmentFields) as FieldName[];
-
-// Recette « champ » de l'écran de connexion.
-const control =
-  "mt-1 h-11 w-full rounded-md border border-grey bg-white px-3 text-base text-navy placeholder:text-grey focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2 focus-visible:ring-offset-white aria-[invalid=true]:border-orange";
 
 function toFieldErrors(issues: readonly { field: string; message: string }[]): FieldErrors {
   const errors: FieldErrors = {};
@@ -25,52 +27,6 @@ function toFieldErrors(issues: readonly { field: string; message: string }[]): F
     if (FIELD_ORDER.includes(field) && !errors[field]) errors[field] = issue.message;
   }
   return errors;
-}
-
-type FieldProps = {
-  name: FieldName;
-  required?: boolean;
-  hint?: string;
-  error?: string;
-  className?: string;
-  children: (aria: {
-    id: string;
-    name: FieldName;
-    "aria-invalid"?: true;
-    "aria-describedby"?: string;
-    required?: boolean;
-  }) => React.ReactNode;
-};
-
-function Field({ name, required, hint, error, className, children }: FieldProps) {
-  const describedBy = [hint ? `${name}-hint` : null, error ? `${name}-error` : null]
-    .filter(Boolean)
-    .join(" ");
-  return (
-    <div className={className}>
-      <label htmlFor={name} className="block text-base font-medium text-navy">
-        {equipmentFields[name]}
-        {required ? <span aria-hidden> *</span> : null}
-      </label>
-      {children({
-        id: name,
-        name,
-        "aria-invalid": error ? true : undefined,
-        "aria-describedby": describedBy || undefined,
-        required: required || undefined,
-      })}
-      {hint ? (
-        <p id={`${name}-hint`} className="mt-1 text-xs text-grey">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${name}-error`} className="mt-1 text-sm font-medium text-navy">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
 }
 
 export function EquipmentForm({ options }: { options: EquipmentFormOptions }) {
