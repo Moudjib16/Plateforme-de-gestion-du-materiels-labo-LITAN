@@ -6,10 +6,13 @@ Mesures en place, et leurs limites assumées.
 
 | Mesure | Où |
 | --- | --- |
-| Mots de passe hachés (bcrypt, coût 12) | `src/lib/../auth.ts` (authorize) |
-| Compte désactivé refusé | `authorize()` |
+| Mots de passe hachés (bcrypt, coût 12) | `src/lib/credentials.ts`, `src/lib/services/users.ts` |
+| Compte désactivé refusé à la connexion | `authorizeCredentials()` |
+| Compte désactivé ou rôle modifié : pris en compte dès la requête suivante, sans attendre l'expiration de la session | callback `jwt` de `src/auth.ts` (relit `role` et `isActive`, une requête par clé primaire) |
+| Identifiants et emails en minuscules : pas de doublon par la casse | `src/lib/validation/user.ts`, même règle à la connexion |
+| Toujours au moins un administrateur actif ; un administrateur ne se désactive pas lui-même | `updateUser()`, transaction sérialisable |
 | 5 échecs → compte verrouillé 15 min | `User.failedAttempts`, `lockedUntil` (mise à jour atomique) |
-| Réponse identique pour utilisateur inconnu (hash factice) | `authorize()` |
+| Réponse identique pour utilisateur inconnu (hash factice) | `authorizeCredentials()` |
 | Cookie `litan.session` : `httpOnly`, `sameSite=lax`, `secure` en prod | `cookies` d'Auth.js |
 | Session 25–35 min d'inactivité | `maxAge` + `updateAge` |
 | `AUTH_SECRET` obligatoire en production | refus de démarrer sinon |
