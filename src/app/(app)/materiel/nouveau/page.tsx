@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import { app, equipmentForm } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 import { getEquipmentFormOptions } from "@/lib/services/equipment";
-import { EquipmentForm } from "./equipment-form";
+import { EquipmentForm } from "../equipment-form";
 
 export default async function NewEquipmentPage() {
   const session = await auth();
@@ -35,7 +35,7 @@ export default async function NewEquipmentPage() {
           {equipmentForm.noCategory}
         </p>
       ) : (
-        <EquipmentForm options={options} />
+        <EquipmentForm options={options} cancelHref="/catalogue" />
       )}
     </div>
   );

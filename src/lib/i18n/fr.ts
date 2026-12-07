@@ -74,6 +74,9 @@ export const equipmentForm = {
     "Aucune catégorie active. Il faut au moins une catégorie pour enregistrer un matériel.",
   submit: "Enregistrer",
   submitting: "Enregistrement…",
+  save: "Enregistrer les modifications",
+  saving: "Enregistrement…",
+  loanLockedHint: "Matériel emprunté : le statut et le détenteur se gèrent depuis l'emprunt.",
   cancel: "Annuler",
   fixErrors: "Corrigez les champs signalés.",
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
@@ -100,6 +103,8 @@ export const equipmentDetail = {
   restoreFailed: "La restauration a échoué. Réessayez dans un instant.",
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   detailTitle: "Informations",
+  editTitle: "Modifier le matériel",
+  editSubtitle: "Corrigez les informations sans archiver le matériel.",
   none: "—",
   noNote: "Aucune note.",
 } as const;

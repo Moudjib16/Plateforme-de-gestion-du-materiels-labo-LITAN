@@ -243,6 +243,70 @@ describe("LIT-05 — modification", () => {
     expect(updated.notes).toBeNull();
   });
 
+  it("ne revérifie pas une catégorie archivée quand elle n'est pas modifiée", async () => {
+    const equipment = await makeEquipment({ reference: `${RUN}-ARCH-REF` });
+    await prisma.category.update({ where: { id: categoryId }, data: { isArchived: true } });
+    try {
+      const updated = await updateEquipment(
+        equipment.id,
+        patch({ notes: "note sans toucher la catégorie" }),
+        actorId,
+      );
+      expect(updated.notes).toBe("note sans toucher la catégorie");
+    } finally {
+      await prisma.category.update({ where: { id: categoryId }, data: { isArchived: false } });
+    }
+  });
+
+  it("refuse un changement de statut pendant un emprunt actif, mais autorise les notes", async () => {
+    const equipment = await makeEquipment({ reference: `${RUN}-LOAN-EDIT` });
+    await prisma.loan.create({
+      data: {
+        equipmentId: equipment.id,
+        requesterId: actorId,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 86_400_000),
+        status: "APPROVED",
+      },
+    });
+
+    const error = await apiError(updateEquipment(equipment.id, patch({ status: "AVAILABLE" }), actorId));
+    expect(error.status).toBe(409);
+    expect(error.code).toBe("EQUIPMENT_ON_LOAN");
+
+    const notes = await updateEquipment(equipment.id, patch({ notes: "notes autorisées" }), actorId);
+    expect(notes.notes).toBe("notes autorisées");
+  });
+
+  it("journalise les anciennes et nouvelles valeurs", async () => {
+    const equipment = await makeEquipment({ reference: `${RUN}-AUDIT-001` });
+    await updateEquipment(equipment.id, patch({ designation: "Après" }), actorId);
+
+    const trace = await prisma.auditLog.findFirst({
+      where: { entityId: equipment.id, action: "EQUIPMENT_UPDATE" },
+    });
+    expect(trace?.payload).toMatchObject({
+      before: { designation: "Oscilloscope LIT-05" },
+      after: { designation: "Après" },
+    });
+  });
+
+  it("permet de modifier les notes d'un matériel à l'état LOANED", async () => {
+    const equipment = await prisma.equipment.create({
+      data: {
+        reference: `${RUN}-LOAN-NOTES`,
+        designation: "Prêté",
+        categoryId,
+        status: "LOANED",
+        currentUserId: actorId,
+      },
+    });
+    equipmentIds.push(equipment.id);
+
+    const updated = await updateEquipment(equipment.id, patch({ notes: "note sur un prêt" }), actorId);
+    expect(updated.notes).toBe("note sur un prêt");
+  });
+
   it("404 sur un identifiant inconnu", async () => {
     const error = await apiError(updateEquipment(UNKNOWN_ID, patch({ notes: "x" }), actorId));
     expect(error.status).toBe(404);
@@ -272,6 +336,14 @@ describe("LIT-05 — restauration", () => {
       where: { entityId: equipment.id, action: "EQUIPMENT_RESTORE" },
     });
     expect(traces).toBe(0);
+  });
+
+  it("renvoie la fiche complète même si le matériel n'est pas archivé", async () => {
+    const equipment = await makeEquipment({ reference: `${RUN}-REST-FULL` });
+    const restored = await restoreEquipment(equipment.id, actorId);
+
+    expect(restored.category.name).toBe(`${RUN} Catégorie`);
+    expect(restored.supplier?.name).toBe(`${RUN} Fournisseur`);
   });
 
   it("404 sur un identifiant inconnu", async () => {

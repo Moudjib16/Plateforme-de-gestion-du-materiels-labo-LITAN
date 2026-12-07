@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
-import { equipmentDetail, equipmentFields, equipmentStatusLabels } from "@/lib/i18n/fr";
+import { equipmentDetail, equipmentFields, equipmentForm, equipmentStatusLabels } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
-import { getEquipment } from "@/lib/services/equipment";
+import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment";
 import { ApiError } from "@/lib/errors";
+import { EquipmentForm } from "../equipment-form";
 import { DetailActions } from "./detail-actions";
 
 /** LIT-05 : la fiche reste accessible une fois le matériel archivé, sinon l'historique serait perdu. */
@@ -19,7 +20,9 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   });
 
   const canWrite = can(session?.user.role, "equipment:write");
-  const date = new Intl.DateTimeFormat("fr-FR").format;
+  // Un matériel archivé se restaure d'abord ; le formulaire disparaît ensuite.
+  const options = canWrite && !equipment.isArchived ? await getEquipmentFormOptions() : null;
+  const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
 
   const rows: { label: string; value: string }[] = [
     { label: equipmentFields.reference, value: equipment.reference },
@@ -87,6 +90,45 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
           <p className="mt-1 text-navy">{equipment.notes ?? equipmentDetail.noNote}</p>
         </div>
       </section>
+
+      {options ? (
+        <section className="mt-6 rounded-xl border border-line bg-white p-5">
+          <h2 className="text-lg font-semibold text-navy">{equipmentDetail.editTitle}</h2>
+          <p className="mt-1 text-sm text-grey">{equipmentDetail.editSubtitle}</p>
+
+          {options.categories.length === 0 ? (
+            <p
+              role="alert"
+              className="mt-4 rounded-md border-l-4 border-orange bg-orange/10 p-4 text-base text-navy"
+            >
+              {equipmentForm.noCategory}
+            </p>
+          ) : (
+            <EquipmentForm
+              options={options}
+              cancelHref={`/materiel/${equipment.id}`}
+              equipment={{
+                id: equipment.id,
+                designation: equipment.designation,
+                reference: equipment.reference,
+                categoryId: equipment.categoryId,
+                categoryName: equipment.category.name,
+                supplierId: equipment.supplierId,
+                supplierName: equipment.supplier?.name ?? null,
+                acquisitionDate: equipment.acquisitionDate
+                  ? new Date(equipment.acquisitionDate).toISOString().slice(0, 10)
+                  : null,
+                locationId: equipment.locationId,
+                locationName: equipment.location?.name ?? null,
+                status: equipment.status,
+                currentUserId: equipment.currentUserId,
+                currentUserName: equipment.currentUser?.fullName ?? null,
+                notes: equipment.notes,
+              }}
+            />
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
