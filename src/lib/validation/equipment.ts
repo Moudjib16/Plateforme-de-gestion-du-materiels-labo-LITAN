@@ -114,3 +114,30 @@ export const updateEquipmentSchema = z.object({
 });
 
 export type UpdateEquipmentInput = z.infer<typeof updateEquipmentSchema>;
+
+/** États qu'on peut filtrer dans le catalogue : un matériel archivé n'y figure pas. */
+export const CATALOGUE_STATUSES = [
+  "AVAILABLE",
+  "LOANED",
+  "ASSIGNED",
+  "MAINTENANCE",
+  "BROKEN",
+] as const satisfies readonly EquipmentStatus[];
+
+/**
+ * LIT-07 : recherche et filtres du catalogue (docs/API-CONVENTIONS.md, « Listes »).
+ * Lus depuis l'URL : un paramètre vide vaut « pas de filtre ». Les filtres se cumulent.
+ */
+export const equipmentFiltersSchema = z.object({
+  search: z.preprocess(
+    blankToUndefined,
+    z.string().trim().max(100, "100 caractères maximum").optional(),
+  ),
+  categoryId: optionalId,
+  locationId: optionalId,
+  status: z.preprocess(blankToUndefined, z.enum(CATALOGUE_STATUSES, "État invalide").optional()),
+  // Case « Disponibles uniquement » : présente dans l'URL seulement quand elle est cochée.
+  available: z.preprocess(blankToUndefined, z.stringbool().optional()),
+});
+
+export type EquipmentFilters = z.infer<typeof equipmentFiltersSchema>;

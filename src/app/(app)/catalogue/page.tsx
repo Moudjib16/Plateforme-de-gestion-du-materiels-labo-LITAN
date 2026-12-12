@@ -1,11 +1,14 @@
+import Form from "next/form";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import type { EquipmentStatus } from "@prisma/client";
 import { auth } from "@/auth";
+import { controlClass, Field } from "@/components/field";
 import { catalogue, equipmentFields, equipmentStatusLabels } from "@/lib/i18n/fr";
 import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
-import { listCatalogue } from "@/lib/services/equipment";
+import { getEquipmentFormOptions, listCatalogue } from "@/lib/services/equipment";
+import { CATALOGUE_STATUSES, equipmentFiltersSchema } from "@/lib/validation/equipment";
 
 // Statuts qui demandent l'attention : badge orange (texte navy, 4,7:1). Le libellé porte le sens.
 const ATTENTION: readonly EquipmentStatus[] = ["LOANED", "MAINTENANCE", "BROKEN"];
@@ -17,13 +20,34 @@ function first(value: string | string[] | undefined) {
 export default async function CataloguePage(props: PageProps<"/catalogue">) {
   const session = await auth();
   const searchParams = await props.searchParams;
-  const pagination = parsePagination(new URLSearchParams({ page: first(searchParams.page) ?? "" }));
-  const createdId = first(searchParams.nouveau);
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    const single = first(value);
+    if (single) params.set(key, single);
+  }
+  const pagination = parsePagination(params);
+  const createdId = params.get("nouveau");
 
-  const { items, total } = await listCatalogue(pagination);
+  // Une adresse bricolée ne doit pas casser la page : on retombe sur le catalogue complet.
+  const parsed = equipmentFiltersSchema.safeParse(Object.fromEntries(params));
+  const filters = parsed.success ? parsed.data : {};
+  const filtered = Object.values(filters).some(Boolean);
+
+  const [{ items, total }, options] = await Promise.all([
+    listCatalogue(pagination, filters),
+    getEquipmentFormOptions(),
+  ]);
   const pages = Math.max(1, Math.ceil(total / pagination.pageSize));
   const canWrite = can(session?.user.role, "equipment:write");
   const created = createdId ? items.find((item) => item.id === createdId) : undefined;
+
+  // La pagination garde la recherche et les filtres.
+  const pageHref = (page: number) => {
+    const next = new URLSearchParams(params);
+    next.delete("nouveau");
+    next.set("page", String(page));
+    return `/catalogue?${next}`;
+  };
 
   return (
     <>
@@ -55,10 +79,113 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
         </p>
       ) : null}
 
+      {/* GET sans JavaScript requis : l'adresse garde les critères et se partage. La clé
+          remonte le formulaire à chaque navigation, sinon « Réinitialiser » laisserait les anciennes saisies. */}
+      <Form
+        key={params.toString()}
+        action="/catalogue"
+        role="search"
+        aria-label={catalogue.filters}
+        className="mt-6 rounded-xl border border-line bg-white p-4"
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field name="search" label={catalogue.search} className="sm:col-span-2 lg:col-span-4">
+            {(aria) => (
+              <input
+                {...aria}
+                type="search"
+                maxLength={100}
+                defaultValue={filters.search ?? ""}
+                placeholder={catalogue.searchPlaceholder}
+                className={controlClass}
+              />
+            )}
+          </Field>
+          <Field name="categoryId" label={equipmentFields.categoryId}>
+            {(aria) => (
+              <select {...aria} defaultValue={filters.categoryId ?? ""} className={controlClass}>
+                <option value="">{catalogue.allCategories}</option>
+                {options.categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field name="locationId" label={equipmentFields.locationId}>
+            {(aria) => (
+              <select {...aria} defaultValue={filters.locationId ?? ""} className={controlClass}>
+                <option value="">{catalogue.allLocations}</option>
+                {options.locations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field name="status" label={equipmentFields.status}>
+            {(aria) => (
+              <select {...aria} defaultValue={filters.status ?? ""} className={controlClass}>
+                <option value="">{catalogue.allStatuses}</option>
+                {CATALOGUE_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {equipmentStatusLabels[status]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <label className="flex h-11 items-center gap-2 self-end text-base text-navy">
+            <input
+              type="checkbox"
+              name="available"
+              value="true"
+              defaultChecked={filters.available === true}
+              className="size-5 accent-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+            />
+            {catalogue.availableOnly}
+          </label>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-navy px-4 text-base font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          >
+            <Search size={18} aria-hidden />
+            {catalogue.apply}
+          </button>
+          {filtered ? (
+            <Link
+              href="/catalogue"
+              className="rounded-sm text-base font-medium text-navy underline underline-offset-4 hover:text-grey focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+            >
+              {catalogue.reset}
+            </Link>
+          ) : null}
+        </div>
+      </Form>
+
+      {!parsed.success ? (
+        <p role="status" className="mt-4 rounded-md border-l-4 border-orange bg-white p-4 text-navy">
+          {catalogue.invalidFilters}
+        </p>
+      ) : null}
+
       {items.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-grey bg-white p-8 text-center">
-          <p className="font-semibold text-navy">{catalogue.emptyTitle}</p>
-          <p className="mt-1 text-grey">{canWrite ? catalogue.emptyAdmin : catalogue.emptyOther}</p>
+          {filtered ? (
+            <>
+              <p className="font-semibold text-navy">{catalogue.noMatchTitle}</p>
+              <p className="mt-1 text-grey">{catalogue.noMatchText}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-navy">{catalogue.emptyTitle}</p>
+              <p className="mt-1 text-grey">{canWrite ? catalogue.emptyAdmin : catalogue.emptyOther}</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-white">
@@ -131,7 +258,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
           <div className="flex gap-2">
             {pagination.page > 1 ? (
               <Link
-                href={`/catalogue?page=${pagination.page - 1}`}
+                href={pageHref(pagination.page - 1)}
                 className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {catalogue.previous}
@@ -139,7 +266,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
             ) : null}
             {pagination.page < pages ? (
               <Link
-                href={`/catalogue?page=${pagination.page + 1}`}
+                href={pageHref(pagination.page + 1)}
                 className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {catalogue.next}
