@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import {
   INITIAL_STATUSES,
   type CreateEquipmentInput,
+  type EquipmentFilters,
   type UpdateEquipmentInput,
 } from "@/lib/validation/equipment";
 
@@ -136,9 +137,29 @@ function isUniqueViolation(error: unknown, field: string): boolean {
   return Array.isArray(target) ? target.includes(field) : String(target ?? "").includes(field);
 }
 
-/** Catalogue (LIT-04 : le matériel y apparaît aussitôt). Recherche et filtres : LIT-07. */
-export async function listCatalogue({ skip, take }: Pagination) {
-  const where = { isArchived: false } satisfies Prisma.EquipmentWhereInput;
+/**
+ * Catalogue (LIT-04 : le matériel y apparaît aussitôt). LIT-07 : la recherche porte
+ * sur la désignation et la référence, sans tenir compte de la casse ; les filtres se cumulent.
+ */
+export async function listCatalogue({ skip, take }: Pagination, filters: EquipmentFilters = {}) {
+  const where: Prisma.EquipmentWhereInput = {
+    isArchived: false,
+    categoryId: filters.categoryId,
+    locationId: filters.locationId,
+    // « Disponibles uniquement » et un autre état choisi ne renvoient rien : c'est voulu.
+    AND: [
+      filters.status ? { status: filters.status } : {},
+      filters.available ? { status: "AVAILABLE" } : {},
+    ],
+    ...(filters.search
+      ? {
+          OR: [
+            { designation: { contains: filters.search, mode: "insensitive" } },
+            { reference: { contains: filters.search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
   const [items, total] = await prisma.$transaction([
     prisma.equipment.findMany({
       where,
