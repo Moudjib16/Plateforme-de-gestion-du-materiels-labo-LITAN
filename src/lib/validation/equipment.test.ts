@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEquipmentSchema, updateEquipmentSchema } from "./equipment";
+import { createEquipmentSchema, equipmentFiltersSchema, updateEquipmentSchema } from "./equipment";
 
 const CATEGORY = "clx0000000000000000000001";
 const HOLDER = "clx0000000000000000000002";
@@ -133,5 +133,33 @@ describe("updateEquipmentSchema", () => {
 
   it("refuse une désignation vide", () => {
     expect(updateIssues({ designation: "  " })).toEqual({ designation: "Champ obligatoire" });
+  });
+});
+
+describe("equipmentFiltersSchema", () => {
+  it("un paramètre vide vaut « pas de filtre »", () => {
+    expect(
+      equipmentFiltersSchema.parse({ search: "  ", categoryId: "", locationId: "", status: "" }),
+    ).toEqual({});
+  });
+
+  it("ignore les paramètres étrangers (pagination, notification)", () => {
+    expect(equipmentFiltersSchema.parse({ page: "2", nouveau: "x", search: " osc " })).toEqual({
+      search: "osc",
+    });
+  });
+
+  it("lit la case « Disponibles uniquement »", () => {
+    expect(equipmentFiltersSchema.parse({ available: "true" })).toEqual({ available: true });
+  });
+
+  it.each([
+    [{ status: "ARCHIVED" }, "status"],
+    [{ categoryId: "pas-un-id" }, "categoryId"],
+    [{ search: "x".repeat(101) }, "search"],
+  ])("refuse %o", (input, field) => {
+    const result = equipmentFiltersSchema.safeParse(input);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual([field]);
   });
 });
