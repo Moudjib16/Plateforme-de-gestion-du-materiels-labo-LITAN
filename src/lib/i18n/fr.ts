@@ -1,4 +1,4 @@
-import type { EquipmentStatus, Role } from "@prisma/client";
+import type { EquipmentStatus, LoanStatus, Role } from "@prisma/client";
 
 // Textes de l'interface (docs/API-CONVENTIONS.md, « Textes et i18n »). `en.ts` viendra avec LIT-26.
 
@@ -18,6 +18,14 @@ export const equipmentStatusLabels = {
   BROKEN: "En panne",
   ARCHIVED: "Archivé",
 } as const satisfies Record<EquipmentStatus, string>;
+
+export const loanStatusLabels = {
+  PENDING: "En attente",
+  APPROVED: "Validé",
+  REJECTED: "Refusé",
+  RETURNED: "Retourné",
+  CANCELLED: "Annulé",
+} as const satisfies Record<LoanStatus, string>;
 
 export const app = {
   signOut: "Déconnexion",
@@ -119,6 +127,29 @@ export const equipmentDetail = {
   editSubtitle: "Corrigez les informations sans archiver le matériel.",
   none: "—",
   noNote: "Aucune note.",
+} as const;
+
+export const loans = {
+  eyebrow: "Emprunts",
+  title: "Demander un emprunt",
+  subtitle: "La demande part en attente : un responsable la valide ou la refuse.",
+  reservedTitle: "Périodes déjà réservées",
+  reservedEmpty: "Aucune période réservée pour ce matériel.",
+  pendingTitle: "Vos demandes en attente",
+  pendingEmpty: "Aucune demande en attente pour ce matériel.",
+  range: (start: string, end: string) => `Du ${start} au ${end}`,
+  startDate: "Du",
+  endDate: "Au",
+  datesHint: "Bornes incluses. Le matériel n'est réservé qu'après validation.",
+  submit: "Demander l'emprunt",
+  submitting: "Envoi…",
+  created: (reference: string) =>
+    `Demande envoyée pour ${reference}. Elle est en attente de validation.`,
+  notLoanable: "Ce matériel est affecté, en panne ou archivé : il ne peut pas être emprunté.",
+  fixErrors: "Corrigez les dates signalées.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "La demande a échoué. Réessayez dans un instant.",
 } as const;
 
 export const userFields = {
