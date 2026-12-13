@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { controlClass } from "@/components/field";
 import { loanValidation as copy } from "@/lib/i18n/fr";
 
@@ -22,18 +21,20 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function approve() {
     if (pending) return;
     setPending("approve");
     setError(null);
+    setSuccess(null);
     try {
       const response = await fetch(`/api/loans/${loanId}/approve`, { method: "POST" });
       if (!response.ok) {
         setError(errorMessage(await response.json().catch(() => null)));
         return;
       }
-      toast.success(copy.approved);
+      setSuccess(copy.approved);
       router.refresh();
     } catch {
       setError(copy.network);
@@ -54,6 +55,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
 
     setPending("reject");
     setError(null);
+    setSuccess(null);
     try {
       const response = await fetch(`/api/loans/${loanId}/reject`, {
         method: "POST",
@@ -66,7 +68,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
       }
       setReason("");
       setRejecting(false);
-      toast.success(copy.rejected);
+      setSuccess(copy.rejected);
       router.refresh();
     } catch {
       setError(copy.network);
@@ -106,6 +108,11 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
         {error ? (
           <p role="alert" className="text-sm font-medium text-navy">
             {error}
+          </p>
+        ) : null}
+        {success ? (
+          <p role="status" className="text-sm font-medium text-navy">
+            {success}
           </p>
         ) : null}
       </div>
