@@ -1,9 +1,10 @@
 import type { LoanStatus } from "@prisma/client";
 import { auth } from "@/auth";
-import { app, loanValidation as copy } from "@/lib/i18n/fr";
+import { app, loanReturn, loanValidation as copy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
 import { LoanValidationActions } from "./loan-validation";
+import { ReturnLoanActions } from "./return-loan";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,7 @@ export default async function EmpruntsPage() {
   const teamScope =
     session!.user.role === "TEAM_LEAD" ? { requester: { teamId: validator?.teamId ?? "" } } : {};
 
-  const [pending, decided] = await Promise.all([
+  const [pending, approved, decided] = await Promise.all([
     prisma.loan.findMany({
       where: { status: "PENDING", ...teamScope },
       orderBy: { createdAt: "asc" },
@@ -58,7 +59,15 @@ export default async function EmpruntsPage() {
       },
     }),
     prisma.loan.findMany({
-      where: { status: { in: ["APPROVED", "REJECTED"] }, ...teamScope },
+      where: { status: "APPROVED", ...teamScope },
+      orderBy: { startDate: "asc" },
+      include: {
+        equipment: { select: { reference: true, designation: true } },
+        requester: { select: { fullName: true } },
+      },
+    }),
+    prisma.loan.findMany({
+      where: { status: { in: ["REJECTED", "RETURNED"] }, ...teamScope },
       orderBy: { validatedAt: "desc" },
       take: 10,
       include: {
@@ -118,6 +127,46 @@ export default async function EmpruntsPage() {
         )}
       </section>
 
+      <section aria-labelledby="returns-title" className="mt-8">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="returns-title" className="text-lg font-semibold text-navy">
+            {loanReturn.title}
+          </h2>
+          <span className={badgeNeutral}>{approved.length} à retourner</span>
+        </div>
+        <p className="mb-3 text-sm text-grey">{loanReturn.subtitle}</p>
+
+        {approved.length === 0 ? (
+          <p className="rounded-xl border border-line bg-white p-6 text-center text-grey">
+            {loanReturn.empty}
+          </p>
+        ) : (
+          <div className="divide-y divide-line rounded-xl border border-line bg-white">
+            {approved.map((loan) => (
+              <article
+                key={loan.id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="min-w-0 space-y-1">
+                  <h3 className="font-medium text-navy">{loan.equipment.designation}</h3>
+                  <p className="text-xs text-grey">
+                    {loan.equipment.reference} · {range(loan.startDate, loan.endDate)}
+                  </p>
+                  <p className="text-sm text-grey">Demandeur : {loan.requester.fullName}</p>
+                </div>
+                <div className="shrink-0 sm:pl-4">
+                  <ReturnLoanActions
+                    loanId={loan.id}
+                    reference={loan.equipment.reference}
+                    designation={loan.equipment.designation}
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section aria-labelledby="decided-title" className="mt-8">
         <h2 id="decided-title" className="mb-3 text-lg font-semibold text-navy">
           {copy.decidedTitle}
@@ -145,6 +194,12 @@ export default async function EmpruntsPage() {
                   </p>
                   {loan.rejectReason ? (
                     <p className="mt-1 text-sm text-navy">Motif : {loan.rejectReason}</p>
+                  ) : null}
+                  {loan.status === "RETURNED" && loan.returnCondition ? (
+                    <p className="mt-1 text-sm text-navy">
+                      {loanReturn.condition} :{" "}
+                      {loan.returnCondition === "GOOD" ? loanReturn.good : loanReturn.broken}
+                    </p>
                   ) : null}
                 </div>
                 {loan.validatedAt ? (

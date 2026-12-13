@@ -1,4 +1,4 @@
-import type { EquipmentStatus, LoanStatus } from "@prisma/client";
+import type { EquipmentStatus, LoanStatus, ReturnCondition } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -125,12 +125,12 @@ export async function listEquipmentLoans(equipmentId: string, requesterId: strin
 }
 
 
-/** LIT-11 : seules les demandes en attente se valident ou se refusent. */
-export type LoanAction = "approve" | "reject";
+/** LIT-11/LIT-12 : seules les demandes en attente se valident/refusent ; seul un emprunt validé se retourne. */
+export type LoanAction = "approve" | "reject" | "return";
 
 const TRANSITIONS: Record<LoanStatus, readonly LoanAction[]> = {
   PENDING: ["approve", "reject"],
-  APPROVED: [],
+  APPROVED: ["return"],
   REJECTED: [],
   RETURNED: [],
   CANCELLED: [],
@@ -286,5 +286,122 @@ export async function rejectLoan(loanId: string, validatorId: ValidatorId, reaso
       },
     });
     return rejected;
+  });
+}
+
+/** LIT-12 : le retour expose aussi l'état saisi et la date de retour. */
+const RETURNED_SELECT = {
+  ...LOAN_SELECT,
+  rejectReason: true,
+  validatedAt: true,
+  validatedById: true,
+  returnedAt: true,
+  returnCondition: true,
+} as const;
+
+/** Charge un emprunt validé, avec le périmètre d'équipe du responsable. */
+async function loadApprovedLoan(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  loanId: string,
+  actorId: string,
+) {
+  const loan = await tx.loan.findUnique({
+    where: { id: loanId },
+    select: {
+      id: true,
+      status: true,
+      equipmentId: true,
+      requesterId: true,
+      startDate: true,
+      endDate: true,
+      requester: { select: { teamId: true } },
+      equipment: { select: { reference: true } },
+    },
+  });
+  if (!loan) throw new ApiError("NOT_FOUND", 404, "Demande d'emprunt introuvable.");
+
+  const actor = await tx.user.findUnique({
+    where: { id: actorId },
+    select: { role: true, teamId: true },
+  });
+  if (!actor) throw new ApiError("UNAUTHENTICATED", 401, "Session expirée.");
+
+  if (!canTransition(loan.status, "return")) {
+    throw new ApiError(
+      "INVALID_TRANSITION",
+      409,
+      "Cet emprunt n'est pas validé ou a déjà été retourné.",
+    );
+  }
+  if (actor.role === "TEAM_LEAD" && loan.requester.teamId !== actor.teamId) {
+    throw new ApiError("FORBIDDEN", 403, "Cette demande appartient à une autre équipe.");
+  }
+  return loan;
+}
+
+/**
+ * LIT-12 : enregistrer un retour. L'état est saisi ; `BROKEN` laisse le
+ * matériel hors service, `GOOD` le remet disponible. Le retour n'est possible
+ * que pour un emprunt `APPROVED` et un matériel marqué `LOANED` au demandeur.
+ */
+export async function returnLoan(
+  loanId: string,
+  returnCondition: ReturnCondition,
+  actorId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const loan = await loadApprovedLoan(tx, loanId, actorId);
+
+    await tx.$queryRaw`SELECT "id" FROM "Equipment" WHERE "id" = ${loan.equipmentId} FOR UPDATE`;
+
+    const equipment = await tx.equipment.findUnique({
+      where: { id: loan.equipmentId },
+      select: { status: true, currentUserId: true, isArchived: true, reference: true },
+    });
+    if (!equipment) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+    if (
+      equipment.isArchived ||
+      equipment.status !== "LOANED" ||
+      equipment.currentUserId !== loan.requesterId
+    ) {
+      throw new ApiError(
+        "EQUIPMENT_NOT_LOANED",
+        409,
+        "Le matériel n'est pas marqué comme emprunté par ce demandeur.",
+      );
+    }
+
+    const returnedAt = new Date();
+    const returned = await tx.loan.update({
+      where: { id: loan.id },
+      data: { status: "RETURNED", returnedAt, returnCondition },
+      select: RETURNED_SELECT,
+    });
+
+    await tx.equipment.update({
+      where: { id: loan.equipmentId },
+      data: {
+        status: returnCondition === "GOOD" ? "AVAILABLE" : "BROKEN",
+        currentUserId: null,
+      },
+    });
+
+    await audit(tx, {
+      userId: actorId,
+      action: "LOAN_RETURN",
+      entityType: "Loan",
+      entityId: loan.id,
+      payload: {
+        equipmentId: loan.equipmentId,
+        reference: equipment.reference,
+        requesterId: loan.requesterId,
+        returnCondition,
+        previousStatus: equipment.status,
+        startDate: loan.startDate.toISOString(),
+        endDate: loan.endDate.toISOString(),
+      },
+    });
+
+    return returned;
   });
 }
