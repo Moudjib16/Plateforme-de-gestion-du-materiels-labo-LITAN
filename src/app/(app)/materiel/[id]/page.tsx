@@ -2,12 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
-import { equipmentDetail, equipmentFields, equipmentForm, equipmentStatusLabels } from "@/lib/i18n/fr";
+import {
+  equipmentDetail,
+  equipmentFields,
+  equipmentForm,
+  equipmentStatusLabels,
+  loanStatusLabels,
+  loans,
+} from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment";
+import { isLoanable, listEquipmentLoans } from "@/lib/services/loans";
 import { ApiError } from "@/lib/errors";
 import { EquipmentForm } from "../equipment-form";
 import { DetailActions } from "./detail-actions";
+import { LoanForm } from "./loan-form";
 
 /** LIT-05 : la fiche reste accessible une fois le matériel archivé, sinon l'historique serait perdu. */
 export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) {
@@ -20,6 +29,12 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   });
 
   const canWrite = can(session?.user.role, "equipment:write");
+  // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
+  const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
+  const loanInfo =
+    canRequestLoan && session && !equipment.isArchived
+      ? await listEquipmentLoans(equipment.id, session.user.id)
+      : null;
   // Un matériel archivé se restaure d'abord ; le formulaire disparaît ensuite.
   const options = canWrite && !equipment.isArchived ? await getEquipmentFormOptions() : null;
   const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
@@ -90,6 +105,58 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
           <p className="mt-1 text-navy">{equipment.notes ?? equipmentDetail.noNote}</p>
         </div>
       </section>
+
+      {loanInfo ? (
+        <section className="mt-6 rounded-xl border border-line bg-white p-5">
+          <p className="text-sm font-medium uppercase tracking-wide text-grey">{loans.eyebrow}</p>
+          <h2 className="mt-1 text-lg font-semibold text-navy">{loans.title}</h2>
+          <p className="mt-1 text-sm text-grey">{loans.subtitle}</p>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <h3 className="text-base font-semibold text-navy">{loans.reservedTitle}</h3>
+              {loanInfo.reserved.length === 0 ? (
+                <p className="mt-1 text-sm text-grey">{loans.reservedEmpty}</p>
+              ) : (
+                <ul className="mt-1 space-y-1 text-sm text-navy">
+                  {loanInfo.reserved.map((loan) => (
+                    <li key={loan.id}>
+                      {loans.range(date(new Date(loan.startDate)), date(new Date(loan.endDate)))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-navy">{loans.pendingTitle}</h3>
+              {loanInfo.pending.length === 0 ? (
+                <p className="mt-1 text-sm text-grey">{loans.pendingEmpty}</p>
+              ) : (
+                <ul className="mt-1 space-y-1 text-sm text-navy">
+                  {loanInfo.pending.map((loan) => (
+                    <li key={loan.id} className="flex flex-wrap items-center gap-2">
+                      <span>
+                        {loans.range(date(new Date(loan.startDate)), date(new Date(loan.endDate)))}
+                      </span>
+                      <span className="inline-block whitespace-nowrap rounded-full bg-orange px-2 py-0.5 text-xs font-medium text-navy">
+                        {loanStatusLabels.PENDING}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          {isLoanable(equipment) ? (
+            <LoanForm equipmentId={equipment.id} reference={equipment.reference} />
+          ) : (
+            <p className="mt-4 rounded-md border-l-4 border-orange bg-orange/10 p-4 text-base text-navy">
+              {loans.notLoanable}
+            </p>
+          )}
+        </section>
+      ) : null}
 
       {options ? (
         <section className="mt-6 rounded-xl border border-line bg-white p-5">
