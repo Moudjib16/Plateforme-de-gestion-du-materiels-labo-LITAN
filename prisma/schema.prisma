@@ -31,6 +31,18 @@ enum MovementType {
   OUT
 }
 
+/**
+ * LIT-09 : le motif explique le mouvement. Un emprunt est une sortie motivée,
+ * un retour une entrée motivée : le stock reste la somme du journal.
+ */
+enum MovementReason {
+  LOAN
+  RETURN
+  DISPOSAL
+  RECEIPT
+  ADJUSTMENT
+}
+
 enum ReturnCondition {
   GOOD
   BROKEN
@@ -182,14 +194,15 @@ model Component {
 }
 
 model StockMovement {
-  id          String       @id @default(cuid())
+  id          String         @id @default(cuid())
   componentId String
-  component   Component    @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  component   Component      @relation(fields: [componentId], references: [id], onDelete: Restrict)
   type        MovementType
+  reason      MovementReason @default(ADJUSTMENT)
   quantity    Int
-  date        DateTime     @default(now())
+  date        DateTime       @default(now())
   userId      String
-  user        User         @relation(fields: [userId], references: [id])
+  user        User           @relation(fields: [userId], references: [id])
   note        String?
 
   @@index([componentId, date])
