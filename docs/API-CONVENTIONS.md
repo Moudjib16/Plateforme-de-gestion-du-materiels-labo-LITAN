@@ -16,6 +16,8 @@ Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`ap
 
 LIT-05 : `DELETE /api/equipment/[id]` archive (204) et `POST /api/equipment/[id]/restore` restaure (200). Un emprunt `PENDING` ou `APPROVED` renvoie `409 EQUIPMENT_ON_LOAN`.
 
+LIT-12 : `POST /api/loans/[id]/return` avec `{ returnCondition: "GOOD" | "BROKEN" }`. `GOOD` remet le matériel `AVAILABLE`, `BROKEN` le laisse `BROKEN`. Seul un emprunt `APPROVED` peut être retourné (sinon `409 INVALID_TRANSITION`).
+
 ## Réponses
 
 **Succès** — objet seul en détail, enveloppe paginée en liste :

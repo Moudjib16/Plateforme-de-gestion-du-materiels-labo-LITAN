@@ -175,6 +175,26 @@ export const loanValidation = {
   outOfTeam: "Demande d'une autre équipe",
 } as const;
 
+export const loanReturn = {
+  title: "Retours à enregistrer",
+  subtitle:
+    "Un matériel validé revient au catalogue, sauf s'il est signalé en panne.",
+  empty: "Aucun retour à enregistrer.",
+  condition: "État au retour",
+  good: "Bon état",
+  broken: "En panne",
+  hint: "« En panne » laisse le matériel hors service ; « bon état » le remet disponible.",
+  submit: "Enregistrer le retour",
+  submitting: "Enregistrement…",
+  returnedGood: (reference: string) =>
+    `Retour de ${reference} enregistré : matériel disponible.`,
+  returnedBroken: (reference: string) =>
+    `Retour de ${reference} enregistré : matériel en panne, non remis à disposition.`,
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "L'enregistrement du retour a échoué. Réessayez dans un instant.",
+} as const;
+
 export const userFields = {
   username: "Identifiant",
   fullName: "Nom complet",

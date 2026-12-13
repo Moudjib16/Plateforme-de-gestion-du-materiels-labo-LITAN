@@ -34,3 +34,12 @@ export const rejectLoanSchema = z.object({
 });
 
 export type RejectLoanInput = z.infer<typeof rejectLoanSchema>;
+
+/** LIT-12 : l'état du matériel est obligatoire au retour. */
+export const RETURN_CONDITIONS = ["GOOD", "BROKEN"] as const;
+
+export const returnLoanSchema = z.object({
+  returnCondition: z.enum(RETURN_CONDITIONS, "Choisissez l'état du matériel."),
+});
+
+export type ReturnLoanInput = z.infer<typeof returnLoanSchema>;

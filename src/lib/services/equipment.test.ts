@@ -78,7 +78,9 @@ describe("createEquipment", () => {
   it("le matériel enregistré apparaît aussitôt dans le catalogue", async () => {
     const equipment = await createEquipment(input({ reference: `${RUN}-CAT-001` }), actorId);
     const { items } = await listCatalogue({ page: 1, pageSize: 20, skip: 0, take: 20 });
-    expect(items[0].id).toBe(equipment.id);
+    // Le catalogue est trié par date de création ; d'autres tests peuvent créer
+    // une ligne plus récente dans la même base. On vérifie la présence, pas le rang.
+    expect(items.some((item) => item.id === equipment.id)).toBe(true);
   });
 
   it("refuse une référence en double, même saisie en minuscules, sans rien journaliser", async () => {
