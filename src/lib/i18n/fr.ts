@@ -152,6 +152,29 @@ export const loans = {
   unknown: "La demande a échoué. Réessayez dans un instant.",
 } as const;
 
+export const loanValidation = {
+  nav: "Emprunts",
+  eyebrow: "Emprunts",
+  title: "Validation des emprunts",
+  subtitle: "Les demandes en attente, puis les dernières décisions.",
+  pendingTitle: "Demandes en attente",
+  pendingEmpty: "Aucune demande en attente.",
+  decidedTitle: "Dernières décisions",
+  decidedEmpty: "Aucune décision récente.",
+  approve: "Valider",
+  reject: "Refuser",
+  rejectReason: "Motif du refus",
+  rejectSubmit: "Confirmer le refus",
+  cancel: "Annuler",
+  approved: "Demande validée. Le matériel passe « emprunté ».",
+  rejected: "Demande refusée.",
+  reasonRequired: "Saisissez un motif (3 caractères minimum).",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "L'action a échoué. Réessayez dans un instant.",
+  outOfTeam: "Demande d'une autre équipe",
+} as const;
+
 export const userFields = {
   username: "Identifiant",
   fullName: "Nom complet",
