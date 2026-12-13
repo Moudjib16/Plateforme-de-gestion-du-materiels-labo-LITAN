@@ -23,3 +23,14 @@ export const createLoanSchema = z
   });
 
 export type CreateLoanInput = z.infer<typeof createLoanSchema>;
+
+/** LIT-11 : le refus exige un motif lisible par le demandeur. */
+export const rejectLoanSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Motif obligatoire (3 caractères minimum).")
+    .max(500, "500 caractères maximum."),
+});
+
+export type RejectLoanInput = z.infer<typeof rejectLoanSchema>;
