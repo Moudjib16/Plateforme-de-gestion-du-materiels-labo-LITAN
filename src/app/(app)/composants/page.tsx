@@ -1,0 +1,46 @@
+import { auth } from "@/auth";
+import { app, components as t } from "@/lib/i18n/fr";
+import { can } from "@/lib/rbac";
+import { listComponents } from "@/lib/services/components";
+import { listReferentials } from "@/lib/services/referentials";
+import { ComponentManager } from "./component-manager";
+
+/** LIT-08 : l'inventaire des composants. Lecture pour l'équipe, écriture pour l'administrateur. */
+export default async function ComponentsPage() {
+  const session = await auth();
+
+  if (!can(session?.user.role, "stock:read")) {
+    return (
+      <div role="alert" className="rounded-md border-l-4 border-orange bg-orange/10 p-4 text-navy">
+        <p className="font-semibold">{app.accessDenied}</p>
+        <p className="mt-1">{app.accessDeniedText}</p>
+      </div>
+    );
+  }
+
+  const [rows, locations] = await Promise.all([
+    listComponents(),
+    can(session?.user.role, "stock:write") ? listReferentials("location") : Promise.resolve([]),
+  ]);
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <div>
+        <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+          {t.eyebrow}
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-navy">{t.title}</h1>
+        <p className="mt-1 text-grey">{t.subtitle}</p>
+        <p className="mt-2 text-sm text-grey">{t.count(rows.length)}</p>
+      </div>
+
+      <ComponentManager
+        rows={rows}
+        locations={locations
+          .filter((location) => !location.isArchived)
+          .map((location) => ({ id: location.id, name: location.name }))}
+        canWrite={can(session?.user.role, "stock:write")}
+      />
+    </div>
+  );
+}
