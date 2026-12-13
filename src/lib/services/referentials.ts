@@ -167,7 +167,7 @@ export async function deleteReferential(kind: ReferentialKind, id: string, actor
     });
   } catch (error) {
     if (isKnown(error, "P2025")) throw new ApiError("NOT_FOUND", 404, `${LABELS[kind]} introuvable.`);
-    if (isKnown(error, "P2003")) {
+    if (isForeignKeyViolation(error)) {
       throw new ApiError(IN_USE_CODES[kind], 409, IN_USE_MESSAGES[kind]);
     }
     throw error;
@@ -190,6 +190,21 @@ function entityTypeOf(kind: ReferentialKind) {
 
 function isKnown(error: unknown, code: string) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+}
+
+/**
+ * Une suppression bloquée par une clé étrangère remonte parfois en
+ * `PrismaClientUnknownRequestError` (code PostgreSQL 23503) selon la version du
+ * connecteur : on couvre les deux formes pour garantir le 409 attendu.
+ */
+function isForeignKeyViolation(error: unknown) {
+  if (isKnown(error, "P2003")) return true;
+  const candidate = error as { code?: string; message?: string; meta?: { code?: string } };
+  return (
+    candidate?.code === "P2003" ||
+    candidate?.meta?.code === "23503" ||
+    (typeof candidate?.message === "string" && /foreign key constraint/i.test(candidate.message))
+  );
 }
 
 /** Un nom déjà pris renvoie 409 avec le champ fautif, comme pour la référence d'un matériel. */

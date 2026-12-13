@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { Boxes, Tags, Users } from "lucide-react";
-import { accounts, app, components, referentials, roleLabels } from "@/lib/i18n/fr";
+import { ArrowLeftRight, Boxes, Tags, Users } from "lucide-react";
+import { accounts, app, components, loanValidation, referentials, roleLabels } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 
 /** Cadre des pages connectées : en-tête logo + filet, contenu sur fond surface. */
@@ -36,6 +36,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <Boxes size={16} aria-hidden />
                 {components.nav}
+              </Link>
+            ) : null}
+            {can(session.user.role, "loan:validate") ? (
+              <Link
+                href="/emprunts"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                <ArrowLeftRight size={16} aria-hidden />
+                {loanValidation.nav}
               </Link>
             ) : null}
             {can(session.user.role, "equipment:write") ? (

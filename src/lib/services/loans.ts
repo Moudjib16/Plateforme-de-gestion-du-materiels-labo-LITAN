@@ -1,4 +1,4 @@
-import type { EquipmentStatus } from "@prisma/client";
+import type { EquipmentStatus, LoanStatus } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
@@ -122,4 +122,169 @@ export async function listEquipmentLoans(equipmentId: string, requesterId: strin
     }),
   ]);
   return { reserved, pending };
+}
+
+
+/** LIT-11 : seules les demandes en attente se valident ou se refusent. */
+export type LoanAction = "approve" | "reject";
+
+const TRANSITIONS: Record<LoanStatus, readonly LoanAction[]> = {
+  PENDING: ["approve", "reject"],
+  APPROVED: [],
+  REJECTED: [],
+  RETURNED: [],
+  CANCELLED: [],
+};
+
+export function canTransition(from: LoanStatus, action: LoanAction) {
+  return TRANSITIONS[from].includes(action);
+}
+
+type ValidatorId = string;
+
+const VALIDATED_SELECT = {
+  ...LOAN_SELECT,
+  rejectReason: true,
+  validatedAt: true,
+  validatedById: true,
+} as const;
+
+/** Charge la demande et vérifie qu'elle est encore en attente et dans le périmètre du validateur. */
+async function loadPendingLoan(
+  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  loanId: string,
+  validatorId: ValidatorId,
+) {
+  const loan = await tx.loan.findUnique({
+    where: { id: loanId },
+    select: {
+      id: true,
+      status: true,
+      equipmentId: true,
+      requesterId: true,
+      startDate: true,
+      endDate: true,
+      requester: { select: { teamId: true } },
+      equipment: { select: { reference: true } },
+    },
+  });
+  if (!loan) throw new ApiError("NOT_FOUND", 404, "Demande d'emprunt introuvable.");
+
+  const validator = await tx.user.findUnique({
+    where: { id: validatorId },
+    select: { role: true, teamId: true },
+  });
+  if (!validator) throw new ApiError("UNAUTHENTICATED", 401, "Session expirée.");
+
+  if (!canTransition(loan.status, "approve")) {
+    throw new ApiError("INVALID_TRANSITION", 409, "Cette demande a déjà été traitée.");
+  }
+  // Un responsable d'équipe ne traite que les demandes de son équipe.
+  if (validator.role === "TEAM_LEAD" && loan.requester.teamId !== validator.teamId) {
+    throw new ApiError(
+      "FORBIDDEN",
+      403,
+      "Cette demande appartient à une autre équipe.",
+    );
+  }
+  return loan;
+}
+
+/**
+ * LIT-11 : valider une demande. La période est recontrôlée à la validation
+ * (deux demandes simultanées peuvent se chevaucher), sous verrou du matériel :
+ * le matériel passe « emprunté » et son détenteur devient le demandeur.
+ */
+export async function approveLoan(loanId: string, validatorId: ValidatorId) {
+  return prisma.$transaction(async (tx) => {
+    const loan = await loadPendingLoan(tx, loanId, validatorId);
+
+    await tx.$queryRaw`SELECT "id" FROM "Equipment" WHERE "id" = ${loan.equipmentId} FOR UPDATE`;
+
+    const equipment = await tx.equipment.findUnique({
+      where: { id: loan.equipmentId },
+      select: { status: true, isArchived: true },
+    });
+    if (!equipment) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+    if (!isLoanable(equipment)) {
+      throw new ApiError(
+        "EQUIPMENT_NOT_LOANABLE",
+        409,
+        "Ce matériel est affecté, en panne ou archivé : la demande ne peut pas être validée.",
+      );
+    }
+
+    const overlap = await tx.loan.findFirst({
+      where: {
+        id: { not: loan.id },
+        equipmentId: loan.equipmentId,
+        status: "APPROVED",
+        startDate: { lte: loan.endDate },
+        endDate: { gte: loan.startDate },
+      },
+      select: { startDate: true, endDate: true },
+    });
+    if (overlap) {
+      throw new ApiError(
+        "LOAN_OVERLAP",
+        409,
+        `Une autre demande est déjà validée du ${formatDay(overlap.startDate)} au ${formatDay(overlap.endDate)}.`,
+      );
+    }
+
+    const approved = await tx.loan.update({
+      where: { id: loan.id },
+      data: { status: "APPROVED", validatedById: validatorId, validatedAt: new Date() },
+      select: VALIDATED_SELECT,
+    });
+    await tx.equipment.update({
+      where: { id: loan.equipmentId },
+      data: { status: "LOANED", currentUserId: loan.requesterId },
+    });
+    await audit(tx, {
+      userId: validatorId,
+      action: "LOAN_APPROVE",
+      entityType: "Loan",
+      entityId: loan.id,
+      payload: {
+        equipmentId: loan.equipmentId,
+        reference: loan.equipment.reference,
+        requesterId: loan.requesterId,
+        startDate: loan.startDate.toISOString(),
+        endDate: loan.endDate.toISOString(),
+      },
+    });
+    return approved;
+  });
+}
+
+/** LIT-11 : refuser une demande, motif obligatoire et visible par le demandeur. */
+export async function rejectLoan(loanId: string, validatorId: ValidatorId, reason: string) {
+  return prisma.$transaction(async (tx) => {
+    const loan = await loadPendingLoan(tx, loanId, validatorId);
+
+    const rejected = await tx.loan.update({
+      where: { id: loan.id },
+      data: {
+        status: "REJECTED",
+        rejectReason: reason,
+        validatedById: validatorId,
+        validatedAt: new Date(),
+      },
+      select: VALIDATED_SELECT,
+    });
+    await audit(tx, {
+      userId: validatorId,
+      action: "LOAN_REJECT",
+      entityType: "Loan",
+      entityId: loan.id,
+      payload: {
+        equipmentId: loan.equipmentId,
+        reference: loan.equipment.reference,
+        requesterId: loan.requesterId,
+        reason,
+      },
+    });
+    return rejected;
+  });
 }
