@@ -2,10 +2,19 @@ import { describe, expect, it } from "vitest";
 import { can, PERMISSIONS } from "./rbac";
 
 describe("rbac", () => {
-  it("un invité consulte le catalogue mais ne peut rien écrire", () => {
+  it("un invité consulte le catalogue mais ne peut rien écrire ni lire l'historique", () => {
     expect(can("GUEST", "equipment:read")).toBe(true);
+    expect(can("GUEST", "equipment:history")).toBe(false);
     expect(can("GUEST", "equipment:write")).toBe(false);
     expect(can("GUEST", "loan:request")).toBe(false);
+  });
+
+  it("l'historique d'un matériel est accessible aux quatre rôles hors invité", () => {
+    expect(can("ADMIN", "equipment:history")).toBe(true);
+    expect(can("TEAM_LEAD", "equipment:history")).toBe(true);
+    expect(can("MEMBER", "equipment:history")).toBe(true);
+    expect(can("ASSOCIATE", "equipment:history")).toBe(true);
+    expect(can("GUEST", "equipment:history")).toBe(false);
   });
 
   it("un membre ne valide pas les emprunts, un responsable d'équipe oui", () => {
