@@ -4,6 +4,7 @@ import { ApiError } from "./errors";
 // Matrice RBAC (docs/API-CONVENTIONS.md). Étendre ici, jamais dans les routes.
 export const PERMISSIONS = {
   "equipment:read": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE", "GUEST"],
+  "equipment:history": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
   "equipment:write": ["ADMIN"],
   "stock:read": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
   "stock:write": ["ADMIN"],

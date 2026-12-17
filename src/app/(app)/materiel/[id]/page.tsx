@@ -10,18 +10,28 @@ import {
   loanStatusLabels,
   loans,
 } from "@/lib/i18n/fr";
+import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
 import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment";
+import { listEquipmentHistory } from "@/lib/services/equipment-history";
 import { isLoanable, listEquipmentLoans } from "@/lib/services/loans";
 import { ApiError } from "@/lib/errors";
 import { EquipmentForm } from "../equipment-form";
 import { DetailActions } from "./detail-actions";
+import { HistorySection } from "./history-section";
 import { LoanForm } from "./loan-form";
 
 /** LIT-05 : la fiche reste accessible une fois le matériel archivé, sinon l'historique serait perdu. */
 export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) {
   const session = await auth();
-  const { id } = await props.params;
+  const [{ id }, searchParams] = await Promise.all([props.params, props.searchParams]);
+  const rawHistoryPage = Array.isArray(searchParams.historyPage)
+    ? searchParams.historyPage[0]
+    : searchParams.historyPage;
+  const historyParams = new URLSearchParams();
+  if (rawHistoryPage) historyParams.set("page", rawHistoryPage);
+  historyParams.set("pageSize", "10");
+  const historyPagination = parsePagination(historyParams);
 
   const equipment = await getEquipment(id).catch((error: unknown) => {
     if (error instanceof ApiError && error.status === 404) notFound();
@@ -31,12 +41,18 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   const canWrite = can(session?.user.role, "equipment:write");
   // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
   const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
-  const loanInfo =
+  const canViewHistory = can(session?.user.role, "equipment:history");
+
+  const [loanInfo, options, history] = await Promise.all([
     canRequestLoan && session && !equipment.isArchived
-      ? await listEquipmentLoans(equipment.id, session.user.id)
-      : null;
-  // Un matériel archivé se restaure d'abord ; le formulaire disparaît ensuite.
-  const options = canWrite && !equipment.isArchived ? await getEquipmentFormOptions() : null;
+      ? listEquipmentLoans(equipment.id, session.user.id)
+      : Promise.resolve(null),
+    // Un matériel archivé se restaure d'abord ; le formulaire disparaît ensuite.
+    canWrite && !equipment.isArchived ? getEquipmentFormOptions() : Promise.resolve(null),
+    canViewHistory
+      ? listEquipmentHistory(equipment.id, historyPagination)
+      : Promise.resolve(null),
+  ]);
   const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
 
   const rows: { label: string; value: string }[] = [
@@ -156,6 +172,16 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
             </p>
           )}
         </section>
+      ) : null}
+
+      {history ? (
+        <HistorySection
+          equipmentId={equipment.id}
+          items={history.items}
+          total={history.total}
+          page={historyPagination.page}
+          pageSize={historyPagination.pageSize}
+        />
       ) : null}
 
       {options ? (
