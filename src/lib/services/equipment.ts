@@ -5,6 +5,7 @@ import type { Pagination } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import {
   INITIAL_STATUSES,
+  type AssignEquipmentInput,
   type CreateEquipmentInput,
   type EquipmentFilters,
   type UpdateEquipmentInput,
@@ -174,6 +175,7 @@ export async function listCatalogue({ skip, take }: Pagination, filters: Equipme
         category: { select: { name: true } },
         location: { select: { name: true } },
         currentUser: { select: { fullName: true } },
+        assignedTeam: { select: { name: true } },
       },
     }),
     prisma.equipment.count({ where }),
@@ -189,7 +191,7 @@ export async function getEquipmentFormOptions() {
     select: { id: true, name: true },
   } as const;
 
-  const [categories, suppliers, locations, users] = await Promise.all([
+  const [categories, suppliers, locations, users, teams] = await Promise.all([
     prisma.category.findMany(active),
     prisma.supplier.findMany(active),
     prisma.location.findMany(active),
@@ -198,8 +200,9 @@ export async function getEquipmentFormOptions() {
       orderBy: { fullName: "asc" },
       select: { id: true, fullName: true, username: true },
     }),
+    prisma.team.findMany(active),
   ]);
-  return { categories, suppliers, locations, users };
+  return { categories, suppliers, locations, users, teams };
 }
 
 export type EquipmentFormOptions = Awaited<ReturnType<typeof getEquipmentFormOptions>>;
@@ -219,10 +222,12 @@ const DETAIL_SELECT = {
   supplierId: true,
   locationId: true,
   currentUserId: true,
+  assignedTeamId: true,
   category: { select: { id: true, name: true } },
   supplier: { select: { id: true, name: true } },
   location: { select: { id: true, name: true } },
   currentUser: { select: { id: true, fullName: true } },
+  assignedTeam: { select: { id: true, name: true } },
 } as const;
 
 /** LIT-05 : lecture d'une fiche, y compris archivée — c'est ce qui la garde consultable. */
@@ -254,9 +259,19 @@ export async function updateEquipment(id: string, input: UpdateEquipmentInput, a
       // Seuls les champs modifiés sont revérifiés : une catégorie archivée
       // ailleurs ne doit pas bloquer une modification de notes.
       await assertReferencesUsable(tx, input);
-      const merged = { status: existing.status, currentUserId: existing.currentUserId };
+      const merged: HolderState = {
+        status: existing.status,
+        currentUserId: existing.currentUserId,
+        assignedTeamId: existing.assignedTeamId,
+      };
       for (const [key, value] of Object.entries(input)) {
         if (value !== undefined) (merged as Record<string, unknown>)[key] = value;
+      }
+      const clearsTeam =
+        (input.status !== undefined && input.status !== "ASSIGNED") ||
+        typeof input.currentUserId === "string";
+      if (clearsTeam) {
+        merged.assignedTeamId = null;
       }
       assertHolderCoherence(merged);
 
@@ -271,6 +286,7 @@ export async function updateEquipment(id: string, input: UpdateEquipmentInput, a
         ...(input.locationId !== undefined ? { locationId: input.locationId } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.currentUserId !== undefined ? { currentUserId: input.currentUserId } : {}),
+        ...(clearsTeam ? { assignedTeamId: null } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
       };
 
@@ -356,9 +372,11 @@ export async function restoreEquipment(id: string, actorId: string) {
       select: { payload: true },
     });
     const archivedStatus = readPreviousStatus(lastArchive?.payload);
-    // Un matériel affecté dont le détenteur a disparu ne peut pas revenir « Affecté ».
+    // Un matériel affecté dont le détenteur (membre ou équipe) a disparu ne peut pas revenir « Affecté ».
     const previousStatus =
-      archivedStatus === "ASSIGNED" && !existing.currentUserId ? "AVAILABLE" : archivedStatus;
+      archivedStatus === "ASSIGNED" && !existing.currentUserId && !existing.assignedTeamId
+        ? "AVAILABLE"
+        : archivedStatus;
 
     const equipment = await tx.equipment.update({
       where: { id },
@@ -396,20 +414,186 @@ async function assertNotOnLoan(tx: Prisma.TransactionClient, id: string, status:
 type HolderState = {
   status: string;
   currentUserId?: string | null;
+  assignedTeamId?: string | null;
 };
 
 /** Même règle qu'à la création, vérifiée sur la ligne fusionnée. */
 function assertHolderCoherence(row: HolderState) {
-  if (row.status === "ASSIGNED" && !row.currentUserId) {
+  if (row.currentUserId && row.assignedTeamId) {
+    throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
+      {
+        field: "currentUserId",
+        message: "Un matériel ne peut pas être affecté à la fois à un membre et à une équipe.",
+      },
+    ]);
+  }
+  if (row.status === "ASSIGNED" && !row.currentUserId && !row.assignedTeamId) {
     throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
       { field: "currentUserId", message: "Indiquez à qui le matériel est affecté." },
     ]);
   }
-  if (row.currentUserId && row.status !== "ASSIGNED" && row.status !== "LOANED") {
+  if ((row.currentUserId || row.assignedTeamId) && row.status !== "ASSIGNED" && row.status !== "LOANED") {
     throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
       { field: "status", message: "Un matériel confié à quelqu'un est à l'état « Affecté »." },
     ]);
   }
+}
+
+/**
+ * LIT-14 : affectation durable à un membre ou à une équipe (ou retrait).
+ * Un matériel affecté passe à l'état `ASSIGNED`, entre dans l'historique et
+ * ne peut plus être demandé à l'emprunt (`isLoanable`).
+ */
+export async function assignEquipment(
+  id: string,
+  input: AssignEquipmentInput,
+  actorId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Equipment" WHERE "id" = ${id} FOR UPDATE
+    `;
+    if (locked.length === 0) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+
+    const existing = await tx.equipment.findUnique({ where: { id }, select: DETAIL_SELECT });
+    if (!existing) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
+    if (existing.isArchived) {
+      throw new ApiError(
+        "CONFLICT",
+        409,
+        "Ce matériel est archivé : restaurez-le avant de modifier son affectation.",
+      );
+    }
+
+    await assertNotOnLoan(tx, id, existing.status);
+
+    if (input.userId === null && input.teamId === null) {
+      if (existing.status !== "ASSIGNED") {
+        throw new ApiError("INVALID_TRANSITION", 409, "Ce matériel n'est pas actuellement affecté.");
+      }
+
+      const updated = await tx.equipment.update({
+        where: { id },
+        data: { status: "AVAILABLE", currentUserId: null, assignedTeamId: null },
+        select: DETAIL_SELECT,
+      });
+
+      await audit(tx, {
+        userId: actorId,
+        action: "EQUIPMENT_UNASSIGN",
+        entityType: "Equipment",
+        entityId: id,
+        payload: {
+          reference: existing.reference,
+          previousStatus: existing.status,
+          previousUserId: existing.currentUserId,
+          previousUserName: existing.currentUser?.fullName ?? null,
+          previousTeamId: existing.assignedTeamId,
+          previousTeamName: existing.assignedTeam?.name ?? null,
+        },
+      });
+
+      return updated;
+    }
+
+    if (existing.status !== "AVAILABLE" && existing.status !== "ASSIGNED") {
+      throw new ApiError(
+        "EQUIPMENT_NOT_ASSIGNABLE",
+        409,
+        "Un matériel en panne ou en maintenance ne peut pas être affecté.",
+      );
+    }
+
+    if (typeof input.userId === "string") {
+      const user = await tx.user.findUnique({
+        where: { id: input.userId },
+        select: { id: true, fullName: true, isActive: true },
+      });
+      if (!user || !user.isActive) {
+        throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
+          { field: "userId", message: "Utilisateur introuvable ou désactivé." },
+        ]);
+      }
+
+      if (
+        existing.status === "ASSIGNED" &&
+        existing.currentUserId === user.id &&
+        existing.assignedTeamId === null
+      ) {
+        return existing;
+      }
+
+      const updated = await tx.equipment.update({
+        where: { id },
+        data: { status: "ASSIGNED", currentUserId: user.id, assignedTeamId: null },
+        select: DETAIL_SELECT,
+      });
+
+      await audit(tx, {
+        userId: actorId,
+        action: "EQUIPMENT_ASSIGN",
+        entityType: "Equipment",
+        entityId: id,
+        payload: {
+          reference: existing.reference,
+          targetType: "user",
+          assignedUserId: user.id,
+          assignedUserName: user.fullName,
+          assignedTeamId: null,
+          assignedTeamName: null,
+          previousStatus: existing.status,
+          previousUserId: existing.currentUserId,
+          previousTeamId: existing.assignedTeamId,
+        },
+      });
+
+      return updated;
+    }
+
+    const team = await tx.team.findUnique({
+      where: { id: input.teamId! },
+      select: { id: true, name: true, isArchived: true },
+    });
+    if (!team || team.isArchived) {
+      throw new ApiError("VALIDATION_ERROR", 422, "Données invalides.", [
+        { field: "teamId", message: "Équipe introuvable ou archivée." },
+      ]);
+    }
+
+    if (
+      existing.status === "ASSIGNED" &&
+      existing.assignedTeamId === team.id &&
+      existing.currentUserId === null
+    ) {
+      return existing;
+    }
+
+    const updated = await tx.equipment.update({
+      where: { id },
+      data: { status: "ASSIGNED", currentUserId: null, assignedTeamId: team.id },
+      select: DETAIL_SELECT,
+    });
+
+    await audit(tx, {
+      userId: actorId,
+      action: "EQUIPMENT_ASSIGN",
+      entityType: "Equipment",
+      entityId: id,
+      payload: {
+        reference: existing.reference,
+        targetType: "team",
+        assignedUserId: null,
+        assignedUserName: null,
+        assignedTeamId: team.id,
+        assignedTeamName: team.name,
+        previousStatus: existing.status,
+        previousUserId: existing.currentUserId,
+        previousTeamId: existing.assignedTeamId,
+      },
+    });
+
+    return updated;
+  });
 }
 
 function auditValue(value: unknown): Prisma.InputJsonValue | null {

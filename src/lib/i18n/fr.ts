@@ -74,6 +74,7 @@ export const catalogue = {
   page: (page: number, pages: number) => `Page ${page} sur ${pages}`,
   previous: "Précédente",
   next: "Suivante",
+  teamHolder: (name: string) => `Équipe ${name}`,
   none: "—",
 } as const;
 
@@ -97,6 +98,8 @@ export const equipmentForm = {
   save: "Enregistrer les modifications",
   saving: "Enregistrement…",
   loanLockedHint: "Matériel emprunté : le statut et le détenteur se gèrent depuis l'emprunt.",
+  teamAssignedHint:
+    "Matériel affecté à une équipe : modifiez l'affectation dans la section « Affectation durable ».",
   cancel: "Annuler",
   fixErrors: "Corrigez les champs signalés.",
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
@@ -125,8 +128,40 @@ export const equipmentDetail = {
   detailTitle: "Informations",
   editTitle: "Modifier le matériel",
   editSubtitle: "Corrigez les informations sans archiver le matériel.",
+  teamHolder: (name: string) => `Équipe ${name}`,
   none: "—",
   noNote: "Aucune note.",
+} as const;
+
+export const equipmentAssignment = {
+  eyebrow: "Affectation",
+  title: "Affectation durable",
+  subtitle:
+    "Confier durablement ce matériel à un membre ou à une équipe. Un matériel affecté ne peut pas être emprunté.",
+  currentHolder: "Responsable actuel",
+  unassigned: "Non affecté",
+  targetType: "Affecter à",
+  targetUser: "Un membre",
+  targetTeam: "Une équipe",
+  userLabel: "Membre",
+  teamLabel: "Équipe",
+  chooseUser: "Choisir un membre…",
+  chooseTeam: "Choisir une équipe…",
+  noTeam: "Aucune équipe active.",
+  submit: "Affecter",
+  reassign: "Réaffecter",
+  submitting: "Affectation…",
+  unassign: "Retirer l'affectation",
+  unassigning: "Libération…",
+  assignedToUser: (name: string) => `Matériel affecté à ${name}.`,
+  assignedToTeam: (name: string) => `Matériel affecté à l'équipe ${name}.`,
+  unassignedNotice: "Affectation retirée : le matériel est de nouveau disponible.",
+  unavailable:
+    "Ce matériel ne peut pas être affecté dans son état actuel (emprunté, en panne ou en maintenance).",
+  fixErrors: "Corrigez le champ signalé.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "L'affectation a échoué. Réessayez dans un instant.",
 } as const;
 
 export const loans = {

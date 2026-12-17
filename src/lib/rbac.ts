@@ -5,6 +5,7 @@ import { ApiError } from "./errors";
 export const PERMISSIONS = {
   "equipment:read": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE", "GUEST"],
   "equipment:write": ["ADMIN"],
+  "equipment:assign": ["ADMIN"],
   "stock:read": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
   "stock:write": ["ADMIN"],
   "loan:request": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],

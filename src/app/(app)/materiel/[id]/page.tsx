@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { auth } from "@/auth";
 import {
+  equipmentAssignment,
   equipmentDetail,
   equipmentFields,
   equipmentForm,
@@ -15,6 +16,7 @@ import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment"
 import { isLoanable, listEquipmentLoans } from "@/lib/services/loans";
 import { ApiError } from "@/lib/errors";
 import { EquipmentForm } from "../equipment-form";
+import { AssignmentForm } from "./assignment-form";
 import { DetailActions } from "./detail-actions";
 import { LoanForm } from "./loan-form";
 
@@ -29,6 +31,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   });
 
   const canWrite = can(session?.user.role, "equipment:write");
+  const canAssign = can(session?.user.role, "equipment:assign");
   // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
   const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
   const loanInfo =
@@ -36,8 +39,15 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
       ? await listEquipmentLoans(equipment.id, session.user.id)
       : null;
   // Un matériel archivé se restaure d'abord ; le formulaire disparaît ensuite.
-  const options = canWrite && !equipment.isArchived ? await getEquipmentFormOptions() : null;
+  const options =
+    (canWrite || canAssign) && !equipment.isArchived ? await getEquipmentFormOptions() : null;
   const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
+
+  const holderDisplay =
+    equipment.currentUser?.fullName ??
+    (equipment.assignedTeam
+      ? equipmentDetail.teamHolder(equipment.assignedTeam.name)
+      : equipmentDetail.none);
 
   const rows: { label: string; value: string }[] = [
     { label: equipmentFields.reference, value: equipment.reference },
@@ -47,7 +57,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
     { label: equipmentFields.status, value: equipmentStatusLabels[equipment.status] },
     {
       label: equipmentFields.currentUserId,
-      value: equipment.currentUser?.fullName ?? equipmentDetail.none,
+      value: holderDisplay,
     },
     {
       label: equipmentFields.acquisitionDate,
@@ -158,7 +168,25 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
         </section>
       ) : null}
 
-      {options ? (
+      {canAssign && !equipment.isArchived && options ? (
+        <section className="mt-6 rounded-xl border border-line bg-white p-5">
+          <p className="text-sm font-medium uppercase tracking-wide text-grey">
+            {equipmentAssignment.eyebrow}
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-navy">{equipmentAssignment.title}</h2>
+          <p className="mt-1 text-sm text-grey">{equipmentAssignment.subtitle}</p>
+          <AssignmentForm
+            equipmentId={equipment.id}
+            status={equipment.status}
+            currentUser={equipment.currentUser}
+            assignedTeam={equipment.assignedTeam}
+            users={options.users}
+            teams={options.teams}
+          />
+        </section>
+      ) : null}
+
+      {canWrite && options ? (
         <section className="mt-6 rounded-xl border border-line bg-white p-5">
           <h2 className="text-lg font-semibold text-navy">{equipmentDetail.editTitle}</h2>
           <p className="mt-1 text-sm text-grey">{equipmentDetail.editSubtitle}</p>
@@ -190,6 +218,8 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
                 status: equipment.status,
                 currentUserId: equipment.currentUserId,
                 currentUserName: equipment.currentUser?.fullName ?? null,
+                assignedTeamId: equipment.assignedTeamId,
+                assignedTeamName: equipment.assignedTeam?.name ?? null,
                 notes: equipment.notes,
               }}
             />

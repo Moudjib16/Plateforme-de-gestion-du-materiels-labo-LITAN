@@ -10,13 +10,15 @@ Contrat unique des route handlers Next.js (`src/app/api/**`). Toute route qui s'
 /api/<resource>/[id]/<action>   action métier explicite (rare)
 ```
 
-Ressources : `users`, `equipment`, `equipment/[id]/restore`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
+Ressources : `users`, `equipment`, `equipment/[id]/assign`, `equipment/[id]/restore`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
 
 Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`approve`, `return`, `restore`).
 
 LIT-05 : `DELETE /api/equipment/[id]` archive (204) et `POST /api/equipment/[id]/restore` restaure (200). Un emprunt `PENDING` ou `APPROVED` renvoie `409 EQUIPMENT_ON_LOAN`.
 
 LIT-12 : `POST /api/loans/[id]/return` avec `{ returnCondition: "GOOD" | "BROKEN" }`. `GOOD` remet le matériel `AVAILABLE`, `BROKEN` le laisse `BROKEN`. Seul un emprunt `APPROVED` peut être retourné (sinon `409 INVALID_TRANSITION`).
+
+LIT-14 : `POST /api/equipment/[id]/assign` (`equipment:assign`, ADMIN uniquement) avec `{ userId }`, `{ teamId }` ou `{ userId: null, teamId: null }` pour retirer l'affectation. Passe le matériel à `ASSIGNED` (ou `AVAILABLE` au retrait) et journalise `EQUIPMENT_ASSIGN` / `EQUIPMENT_UNASSIGN`. Erreurs : `409 EQUIPMENT_ON_LOAN`, `409 EQUIPMENT_NOT_ASSIGNABLE`, `409 INVALID_TRANSITION`.
 
 ## Réponses
 
