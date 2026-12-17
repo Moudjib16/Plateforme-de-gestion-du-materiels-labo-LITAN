@@ -141,3 +141,34 @@ export const equipmentFiltersSchema = z.object({
 });
 
 export type EquipmentFilters = z.infer<typeof equipmentFiltersSchema>;
+
+/**
+ * LIT-14 : affectation durable à un membre ou à une équipe (ou retrait via deux `null`).
+ * Un seul destinataire est autorisé à la fois.
+ */
+export const assignEquipmentSchema = z
+  .object({
+    userId: nullableId,
+    teamId: nullableId,
+  })
+  .superRefine((value, ctx) => {
+    const hasUser = typeof value.userId === "string";
+    const hasTeam = typeof value.teamId === "string";
+    const isUnassign = value.userId === null && value.teamId === null;
+
+    if (hasUser && hasTeam) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["teamId"],
+        message: "Choisissez un membre ou une équipe, pas les deux.",
+      });
+    } else if (!hasUser && !hasTeam && !isUnassign) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["userId"],
+        message: "Choisissez un membre ou une équipe.",
+      });
+    }
+  });
+
+export type AssignEquipmentInput = z.infer<typeof assignEquipmentSchema>;
