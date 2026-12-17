@@ -28,10 +28,15 @@ describe("rbac", () => {
     expect(can("MEMBER", "request:transition")).toBe(false);
   });
 
-  it("seul l'administrateur gère les comptes et lit le journal", () => {
+  it("seul l'administrateur gère les comptes, affecte durablement et lit le journal", () => {
     expect(can("ADMIN", "user:manage")).toBe(true);
     expect(can("ADMIN", "audit:read")).toBe(true);
     expect(can("TEAM_LEAD", "audit:read")).toBe(false);
+    expect(can("ADMIN", "equipment:assign")).toBe(true);
+    expect(can("TEAM_LEAD", "equipment:assign")).toBe(false);
+    expect(can("MEMBER", "equipment:assign")).toBe(false);
+    expect(can("ASSOCIATE", "equipment:assign")).toBe(false);
+    expect(can("GUEST", "equipment:assign")).toBe(false);
   });
 
   it("un rôle absent est refusé partout", () => {

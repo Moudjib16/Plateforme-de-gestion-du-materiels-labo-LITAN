@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createEquipmentSchema, equipmentFiltersSchema, updateEquipmentSchema } from "./equipment";
+import {
+  assignEquipmentSchema,
+  createEquipmentSchema,
+  equipmentFiltersSchema,
+  updateEquipmentSchema,
+} from "./equipment";
 
 const CATEGORY = "clx0000000000000000000001";
 const HOLDER = "clx0000000000000000000002";
@@ -161,5 +166,46 @@ describe("equipmentFiltersSchema", () => {
     const result = equipmentFiltersSchema.safeParse(input);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].path).toEqual([field]);
+  });
+});
+
+describe("assignEquipmentSchema", () => {
+  it("accepte une affectation à un membre ou à une équipe", () => {
+    expect(assignEquipmentSchema.parse({ userId: HOLDER })).toEqual({ userId: HOLDER });
+    expect(assignEquipmentSchema.parse({ teamId: CATEGORY })).toEqual({ teamId: CATEGORY });
+    expect(assignEquipmentSchema.parse({ userId: HOLDER, teamId: "" })).toEqual({
+      userId: HOLDER,
+      teamId: null,
+    });
+  });
+
+  it("accepte le retrait explicite avec deux null ou deux chaînes vides", () => {
+    expect(assignEquipmentSchema.parse({ userId: null, teamId: null })).toEqual({
+      userId: null,
+      teamId: null,
+    });
+    expect(assignEquipmentSchema.parse({ userId: "", teamId: "" })).toEqual({
+      userId: null,
+      teamId: null,
+    });
+  });
+
+  it("refuse d'affecter à un membre et à une équipe en même temps", () => {
+    const result = assignEquipmentSchema.safeParse({ userId: HOLDER, teamId: CATEGORY });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ["teamId"],
+      message: "Choisissez un membre ou une équipe, pas les deux.",
+    });
+  });
+
+  it("refuse un corps vide ou un retrait ambigu", () => {
+    expect(assignEquipmentSchema.safeParse({}).success).toBe(false);
+    expect(assignEquipmentSchema.safeParse({ userId: null }).success).toBe(false);
+  });
+
+  it("refuse un identifiant invalide", () => {
+    expect(assignEquipmentSchema.safeParse({ userId: "pas-un-cuid" }).success).toBe(false);
+    expect(assignEquipmentSchema.safeParse({ teamId: "pas-un-cuid" }).success).toBe(false);
   });
 });

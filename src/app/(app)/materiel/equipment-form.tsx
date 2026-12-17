@@ -6,7 +6,12 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { EquipmentStatus } from "@prisma/client";
 import { Field as BaseField, controlClass as control } from "@/components/field";
-import { equipmentFields, equipmentForm, equipmentStatusLabels } from "@/lib/i18n/fr";
+import {
+  equipmentDetail,
+  equipmentFields,
+  equipmentForm,
+  equipmentStatusLabels,
+} from "@/lib/i18n/fr";
 import type { EquipmentFormOptions } from "@/lib/services/equipment";
 import {
   createEquipmentSchema,
@@ -48,6 +53,8 @@ export type EditableEquipment = {
   status: EquipmentStatus;
   currentUserId: string | null;
   currentUserName: string | null;
+  assignedTeamId: string | null;
+  assignedTeamName: string | null;
   notes: string | null;
 };
 
@@ -69,7 +76,8 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const statusLocked = equipment?.status === "LOANED";
+  const teamAssigned = Boolean(equipment?.assignedTeamId);
+  const statusLocked = equipment?.status === "LOANED" || teamAssigned;
   const initial = equipment
     ? {
         designation: equipment.designation,
@@ -270,7 +278,7 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
           </Field>
           <Field name="status" required={!statusLocked} error={errors.status}>
             {(aria) =>
-              statusLocked ? (
+              statusLocked && equipment ? (
                 <div className="mt-1 flex h-11 items-center rounded-md border border-line bg-surface px-3 text-base text-grey">
                   {equipmentStatusLabels[equipment.status]}
                 </div>
@@ -287,7 +295,9 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
           </Field>
         </div>
         {statusLocked ? (
-          <p className="mt-3 text-sm text-grey">{equipmentForm.loanLockedHint}</p>
+          <p className="mt-3 text-sm text-grey">
+            {teamAssigned ? equipmentForm.teamAssignedHint : equipmentForm.loanLockedHint}
+          </p>
         ) : null}
       </fieldset>
 
@@ -303,9 +313,12 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
             className="sm:max-w-sm"
           >
             {(aria) =>
-              statusLocked ? (
+              statusLocked && equipment ? (
                 <div className="mt-1 flex h-11 items-center rounded-md border border-line bg-surface px-3 text-base text-grey">
-                  {equipment.currentUserName ?? equipmentForm.nobody}
+                  {equipment.currentUserName ??
+                    (equipment.assignedTeamName
+                      ? equipmentDetail.teamHolder(equipment.assignedTeamName)
+                      : equipmentForm.nobody)}
                 </div>
               ) : (
                 <select {...aria} defaultValue={equipment?.currentUserId ?? ""} className={control}>

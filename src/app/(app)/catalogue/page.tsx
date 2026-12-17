@@ -243,7 +243,10 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
                     </span>
                   </td>
                   <td className="hidden px-4 py-3 text-navy lg:table-cell">
-                    {item.currentUser?.fullName ?? catalogue.none}
+                    {item.currentUser?.fullName ??
+                      (item.assignedTeam
+                        ? catalogue.teamHolder(item.assignedTeam.name)
+                        : catalogue.none)}
                   </td>
                 </tr>
               ))}
