@@ -1,8 +1,26 @@
+import type { RequestStatus } from "@prisma/client";
 import { z } from "zod";
 
 /** Types et états d'une demande interne (docs/DATA-MODEL.md, « Demandes internes »). */
 export const REQUEST_TYPES = ["NEW_EQUIPMENT", "REPLENISHMENT"] as const;
 export const REQUEST_STATUSES = ["PENDING", "APPROVED", "IN_PROGRESS", "DELIVERED", "REJECTED"] as const;
+
+/**
+ * LIT-19 : étapes permises, sans saut possible. On avance d'une étape à la
+ * suivante ; seul un refus est possible depuis « en attente ». Une demande
+ * livrée ou refusée est terminale.
+ */
+export const REQUEST_TRANSITIONS = {
+  PENDING: ["APPROVED", "REJECTED"],
+  APPROVED: ["IN_PROGRESS"],
+  IN_PROGRESS: ["DELIVERED"],
+  DELIVERED: [],
+  REJECTED: [],
+} as const satisfies Record<RequestStatus, readonly RequestStatus[]>;
+
+export function canTransitionRequest(from: RequestStatus, to: RequestStatus): boolean {
+  return (REQUEST_TRANSITIONS[from] as readonly RequestStatus[]).includes(to);
+}
 
 // Un <select> ou un champ laissé vide envoie "" : c'est une absence de valeur.
 const blankToUndefined = (value: unknown) =>
@@ -58,3 +76,14 @@ export const createRequestSchema = z
   });
 
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
+
+/**
+ * LIT-19 : une transition vise une étape connue. Le corps ne choisit jamais
+ * l'auteur ni l'étape d'origine : c'est le service qui lit le statut courant
+ * sous verrou et refuse tout saut (`409 INVALID_TRANSITION`).
+ */
+export const transitionRequestSchema = z.object({
+  status: z.enum(REQUEST_STATUSES, "Choisissez l'étape suivante"),
+});
+
+export type TransitionRequestInput = z.infer<typeof transitionRequestSchema>;

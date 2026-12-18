@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createRequestSchema } from "./request";
+import {
+  canTransitionRequest,
+  createRequestSchema,
+  transitionRequestSchema,
+} from "./request";
 
 const VALID_NEW = {
   type: "NEW_EQUIPMENT",
@@ -75,5 +79,35 @@ describe("createRequestSchema (LIT-18)", () => {
       createRequestSchema.safeParse({ ...VALID_NEW, componentId: COMPONENT_ID }),
     );
     expect(fields).toContain("componentId");
+  });
+});
+
+describe("LIT-19 — étapes d'une demande", () => {
+  it("n'autorise que l'étape suivante, sans saut ni retour en arrière", () => {
+    expect(canTransitionRequest("PENDING", "APPROVED")).toBe(true);
+    expect(canTransitionRequest("PENDING", "REJECTED")).toBe(true);
+    expect(canTransitionRequest("APPROVED", "IN_PROGRESS")).toBe(true);
+    expect(canTransitionRequest("IN_PROGRESS", "DELIVERED")).toBe(true);
+
+    // Sauts d'étape
+    expect(canTransitionRequest("PENDING", "IN_PROGRESS")).toBe(false);
+    expect(canTransitionRequest("PENDING", "DELIVERED")).toBe(false);
+    expect(canTransitionRequest("APPROVED", "DELIVERED")).toBe(false);
+    // Retours ou changements de branche
+    expect(canTransitionRequest("APPROVED", "PENDING")).toBe(false);
+    expect(canTransitionRequest("APPROVED", "REJECTED")).toBe(false);
+    expect(canTransitionRequest("IN_PROGRESS", "APPROVED")).toBe(false);
+    expect(canTransitionRequest("IN_PROGRESS", "REJECTED")).toBe(false);
+    // États terminaux
+    for (const next of ["APPROVED", "IN_PROGRESS", "DELIVERED", "REJECTED"] as const) {
+      expect(canTransitionRequest("DELIVERED", next)).toBe(false);
+      expect(canTransitionRequest("REJECTED", next)).toBe(false);
+    }
+  });
+
+  it("valide une étape connue et refuse une étape inconnue ou absente", () => {
+    expect(transitionRequestSchema.parse({ status: "DELIVERED" })).toEqual({ status: "DELIVERED" });
+    expect(transitionRequestSchema.safeParse({ status: "DONE" }).success).toBe(false);
+    expect(transitionRequestSchema.safeParse({}).success).toBe(false);
   });
 });
