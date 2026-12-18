@@ -1,4 +1,4 @@
-import type { EquipmentStatus, LoanStatus, Role } from "@prisma/client";
+import type { EquipmentStatus, LoanStatus, RequestStatus, RequestType, Role } from "@prisma/client";
 
 // Textes de l'interface (docs/API-CONVENTIONS.md, « Textes et i18n »). `en.ts` viendra avec LIT-26.
 
@@ -26,6 +26,19 @@ export const loanStatusLabels = {
   RETURNED: "Retourné",
   CANCELLED: "Annulé",
 } as const satisfies Record<LoanStatus, string>;
+
+export const requestTypeLabels = {
+  NEW_EQUIPMENT: "Nouveau matériel",
+  REPLENISHMENT: "Réapprovisionnement",
+} as const satisfies Record<RequestType, string>;
+
+export const requestStatusLabels = {
+  PENDING: "En attente",
+  APPROVED: "Validée",
+  IN_PROGRESS: "En cours",
+  DELIVERED: "Livrée",
+  REJECTED: "Refusée",
+} as const satisfies Record<RequestStatus, string>;
 
 export const app = {
   signOut: "Déconnexion",
@@ -228,6 +241,45 @@ export const loanReturn = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'enregistrement du retour a échoué. Réessayez dans un instant.",
+} as const;
+
+export const requests = {
+  nav: "Demandes",
+  eyebrow: "Demandes internes",
+  title: "Mes demandes",
+  subtitle:
+    "Déclarez un besoin de matériel ou de réapprovisionnement, puis suivez son avancement.",
+  formTitle: "Déclarer un besoin",
+  formSubtitle: "Les champs marqués * sont obligatoires.",
+  type: "Type de demande",
+  typeHint: "Nouveau matériel à acquérir ou composant du stock à réapprovisionner.",
+  chooseType: "Choisir…",
+  itemLabel: "Objet",
+  itemLabelHint: "Ce qui est demandé, en quelques mots.",
+  componentId: "Composant concerné",
+  componentHint: "Le composant du stock à réapprovisionner.",
+  chooseComponent: "Choisir un composant…",
+  noComponent:
+    "Aucun composant enregistré : déclarez plutôt un nouveau matériel.",
+  quantity: "Quantité",
+  justification: "Justification",
+  justificationHint: "Pourquoi ce besoin ? Usage prévu, urgence…",
+  submit: "Déclarer le besoin",
+  submitting: "Envoi…",
+  created: (label: string) =>
+    `Demande « ${label} » déclarée. Elle est en attente de validation.`,
+  fixErrors: "Corrigez les champs signalés.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "La déclaration a échoué. Réessayez dans un instant.",
+  listTitle: "Mes demandes",
+  listCount: (total: number) => (total <= 1 ? `${total} demande` : `${total} demandes`),
+  listEmpty: "Aucune demande déclarée pour l'instant.",
+  createdAt: "Déclarée le",
+  quantityValue: (quantity: number) => `Quantité : ${quantity}`,
+  componentLine: (name: string) => `Composant : ${name}`,
+  componentOption: (name: string, type: string, quantity: number) =>
+    `${name} · ${type} · stock ${quantity}`,
 } as const;
 
 export const userFields = {
