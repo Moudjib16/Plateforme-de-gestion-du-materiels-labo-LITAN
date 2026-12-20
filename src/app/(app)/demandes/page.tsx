@@ -3,20 +3,39 @@ import {
   app,
   requestStatusLabels,
   requests as copy,
+  requestTransitions as followUp,
   requestTypeLabels,
 } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
-import { getRequestFormOptions, listMyRequests } from "@/lib/services/requests";
+import {
+  getRequestFormOptions,
+  listActorNames,
+  listMyRequests,
+  listRequestsToAdvance,
+  readRequestHistory,
+} from "@/lib/services/requests";
 import { RequestForm } from "./request-form";
+import { RequestTimeline } from "./request-timeline";
+import { RequestTransitionActions } from "./request-transition";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
 
 const statusBadge = {
   highlight: "inline-flex rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-navy",
+  positive: "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-navy",
   neutral: "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-grey",
 } as const;
 
-/** LIT-18 : déclarer un besoin et retrouver toutes ses demandes. */
+const typeBadge =
+  "inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-medium text-grey";
+
+function badgeFor(status: keyof typeof requestStatusLabels) {
+  if (status === "PENDING" || status === "IN_PROGRESS") return statusBadge.highlight;
+  if (status === "REJECTED") return statusBadge.neutral;
+  return statusBadge.positive;
+}
+
+/** LIT-18/LIT-19 : déclarer un besoin, suivre ses demandes, faire avancer celles de son périmètre. */
 export default async function RequestsPage() {
   const session = await auth();
 
@@ -30,9 +49,24 @@ export default async function RequestsPage() {
     );
   }
 
-  const [mine, options] = await Promise.all([
+  const canAdvance = can(session.user.role, "request:transition");
+  const [mine, options, toAdvance] = await Promise.all([
     listMyRequests(session.user.id),
     getRequestFormOptions(),
+    canAdvance ? listRequestsToAdvance(session.user.id) : Promise.resolve([]),
+  ]);
+
+  const mineRows = mine.map((request) => ({
+    ...request,
+    history: readRequestHistory(request.statusHistory),
+  }));
+  const advanceRows = toAdvance.map((request) => ({
+    ...request,
+    history: readRequestHistory(request.statusHistory),
+  }));
+  const actorNames = await listActorNames([
+    ...mineRows.flatMap((request) => request.history.map((entry) => entry.byId)),
+    ...advanceRows.flatMap((request) => request.history.map((entry) => entry.byId)),
   ]);
 
   return (
@@ -51,21 +85,71 @@ export default async function RequestsPage() {
         <RequestForm components={options.components} />
       </section>
 
+      {canAdvance ? (
+        <section aria-labelledby="advance-title" className="mt-8">
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <h2 id="advance-title" className="text-lg font-semibold text-navy">
+              {followUp.title}
+            </h2>
+            <span className={statusBadge.neutral}>{copy.listCount(advanceRows.length)}</span>
+          </div>
+          <p className="mb-3 text-sm text-grey">{followUp.subtitle}</p>
+
+          {advanceRows.length === 0 ? (
+            <p className="rounded-xl border border-line bg-white p-6 text-center text-grey">
+              {followUp.empty}
+            </p>
+          ) : (
+            <div className="divide-y divide-line rounded-xl border border-line bg-white">
+              {advanceRows.map((request) => (
+                <article
+                  key={request.id}
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-medium text-navy">{request.itemLabel}</h3>
+                      <span className={typeBadge}>{requestTypeLabels[request.type]}</span>
+                      <span className={badgeFor(request.status)}>
+                        {requestStatusLabels[request.status]}
+                      </span>
+                    </div>
+                    <p className="text-xs text-grey">
+                      {copy.quantityValue(request.quantity)}
+                      {request.component ? ` · ${copy.componentLine(request.component.name)}` : ""}
+                    </p>
+                    <p className="text-sm text-navy">{request.justification}</p>
+                    <p className="text-xs text-grey">
+                      {followUp.requester(request.requester.fullName)} · {copy.createdAt}{" "}
+                      {dateFormat.format(request.createdAt)}
+                    </p>
+                    <RequestTimeline history={request.history} actorNames={actorNames} />
+                  </div>
+                  <div className="shrink-0 sm:pl-4">
+                    <RequestTransitionActions requestId={request.id} status={request.status} />
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
       <section aria-labelledby="my-requests-title" className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="my-requests-title" className="text-lg font-semibold text-navy">
             {copy.listTitle}
           </h2>
-          <span className={statusBadge.neutral}>{copy.listCount(mine.length)}</span>
+          <span className={statusBadge.neutral}>{copy.listCount(mineRows.length)}</span>
         </div>
 
-        {mine.length === 0 ? (
+        {mineRows.length === 0 ? (
           <p className="rounded-xl border border-line bg-white p-6 text-center text-grey">
             {copy.listEmpty}
           </p>
         ) : (
           <div className="divide-y divide-line rounded-xl border border-line bg-white">
-            {mine.map((request) => (
+            {mineRows.map((request) => (
               <article
                 key={request.id}
                 className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between"
@@ -73,16 +157,8 @@ export default async function RequestsPage() {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium text-navy">{request.itemLabel}</h3>
-                    <span className="inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-medium text-grey">
-                      {requestTypeLabels[request.type]}
-                    </span>
-                    <span
-                      className={
-                        request.status === "PENDING" || request.status === "IN_PROGRESS"
-                          ? statusBadge.highlight
-                          : statusBadge.neutral
-                      }
-                    >
+                    <span className={typeBadge}>{requestTypeLabels[request.type]}</span>
+                    <span className={badgeFor(request.status)}>
                       {requestStatusLabels[request.status]}
                     </span>
                   </div>
@@ -91,6 +167,7 @@ export default async function RequestsPage() {
                     {request.component ? ` · ${copy.componentLine(request.component.name)}` : ""}
                   </p>
                   <p className="text-sm text-navy">{request.justification}</p>
+                  <RequestTimeline history={request.history} actorNames={actorNames} />
                 </div>
                 <p className="shrink-0 text-xs text-grey">
                   {copy.createdAt} {dateFormat.format(request.createdAt)}

@@ -22,6 +22,8 @@ LIT-13 : `GET /api/equipment/[id]/history` (`equipment:history`, `GUEST` exclu) 
 
 LIT-14 : `POST /api/equipment/[id]/assign` (`equipment:assign`, ADMIN uniquement) avec `{ userId }`, `{ teamId }` ou `{ userId: null, teamId: null }` pour retirer l'affectation. Passe le matériel à `ASSIGNED` (ou `AVAILABLE` au retrait) et journalise `EQUIPMENT_ASSIGN` / `EQUIPMENT_UNASSIGN`. Erreurs : `409 EQUIPMENT_ON_LOAN`, `409 EQUIPMENT_NOT_ASSIGNABLE`, `409 INVALID_TRANSITION`.
 
+LIT-18 : `POST /api/requests` (`request:create`) déclare un besoin `PENDING` ; `GET /api/requests` ne renvoie que les demandes de la session (`requesterId`). LIT-19 : `POST /api/requests/[id]/transition` (`request:transition`) avec `{ status }`. Étapes permises : `PENDING → APPROVED | REJECTED`, `APPROVED → IN_PROGRESS`, `IN_PROGRESS → DELIVERED` ; toute autre renvoie `409 INVALID_TRANSITION`. Chaque transition ajoute `{ status, at, byId }` à `statusHistory`. Un `TEAM_LEAD` est limité aux demandes de son équipe (`403`).
+
 ## Réponses
 
 **Succès** — objet seul en détail, enveloppe paginée en liste :
