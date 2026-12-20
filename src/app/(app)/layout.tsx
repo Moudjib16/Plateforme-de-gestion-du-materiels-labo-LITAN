@@ -2,8 +2,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { ArrowLeftRight, Boxes, Tags, Users } from "lucide-react";
-import { accounts, app, components, loanValidation, referentials, roleLabels } from "@/lib/i18n/fr";
+import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users } from "lucide-react";
+import {
+  accounts,
+  app,
+  components,
+  loanValidation,
+  referentials,
+  requests,
+  roleLabels,
+} from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 
 /** Cadre des pages connectées : en-tête logo + filet, contenu sur fond surface. */
@@ -45,6 +53,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <ArrowLeftRight size={16} aria-hidden />
                 {loanValidation.nav}
+              </Link>
+            ) : null}
+            {can(session.user.role, "request:create") ? (
+              <Link
+                href="/demandes"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                <ClipboardList size={16} aria-hidden />
+                {requests.nav}
               </Link>
             ) : null}
             {can(session.user.role, "equipment:write") ? (
