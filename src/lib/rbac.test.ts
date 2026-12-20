@@ -39,6 +39,14 @@ describe("rbac", () => {
     expect(can("GUEST", "equipment:assign")).toBe(false);
   });
 
+  it("seul l'administrateur imprime une étiquette QR", () => {
+    expect(can("ADMIN", "equipment:qr")).toBe(true);
+    expect(can("TEAM_LEAD", "equipment:qr")).toBe(false);
+    expect(can("MEMBER", "equipment:qr")).toBe(false);
+    expect(can("ASSOCIATE", "equipment:qr")).toBe(false);
+    expect(can("GUEST", "equipment:qr")).toBe(false);
+  });
+
   it("un rôle absent est refusé partout", () => {
     for (const permission of Object.keys(PERMISSIONS)) {
       expect(can(undefined, permission as keyof typeof PERMISSIONS)).toBe(false);
