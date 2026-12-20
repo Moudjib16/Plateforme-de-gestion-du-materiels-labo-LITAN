@@ -282,6 +282,28 @@ export const requests = {
     `${name} · ${type} · stock ${quantity}`,
 } as const;
 
+export const requestTransitions = {
+  title: "Demandes à suivre",
+  subtitle:
+    "Faites avancer une demande dans l'ordre : validée, en cours, livrée. Un refus n'est possible que depuis « en attente ».",
+  empty: "Aucune demande à suivre pour le moment.",
+  requester: (name: string) => `Demandeur : ${name}`,
+  validate: "Valider",
+  reject: "Refuser",
+  start: "Mettre en cours",
+  deliver: "Marquer livrée",
+  submitting: "Enregistrement…",
+  approved: "Demande validée.",
+  rejected: "Demande refusée.",
+  started: "Demande passée en cours.",
+  delivered: "Demande marquée livrée.",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "L'action a échoué. Réessayez dans un instant.",
+  timeline: "Suivi de la demande",
+  by: (name: string) => `par ${name}`,
+} as const;
+
 export const userFields = {
   username: "Identifiant",
   fullName: "Nom complet",

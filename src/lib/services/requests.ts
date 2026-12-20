@@ -2,7 +2,7 @@ import type { Prisma, RequestStatus } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
-import type { CreateRequestInput } from "@/lib/validation/request";
+import { canTransitionRequest, type CreateRequestInput } from "@/lib/validation/request";
 
 /**
  * LIT-18 : déclarer un besoin (nouveau matériel ou réapprovisionnement).
@@ -102,4 +102,147 @@ export async function getRequestFormOptions() {
     select: { id: true, name: true, type: true, quantity: true },
   });
   return { components };
+}
+
+const STATUS_SET = new Set<string>(["PENDING", "APPROVED", "IN_PROGRESS", "DELIVERED", "REJECTED"]);
+
+/** Relit `statusHistory` (JSON libre en base) sans faire confiance à sa forme. */
+export function readRequestHistory(value: Prisma.JsonValue): RequestHistoryEntry[] {
+  if (!Array.isArray(value)) return [];
+  const entries: RequestHistoryEntry[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const entry = raw as { status?: unknown; at?: unknown; byId?: unknown };
+    if (
+      typeof entry.status === "string" &&
+      STATUS_SET.has(entry.status) &&
+      typeof entry.at === "string" &&
+      !Number.isNaN(Date.parse(entry.at)) &&
+      typeof entry.byId === "string"
+    ) {
+      entries.push({ status: entry.status as RequestStatus, at: entry.at, byId: entry.byId });
+    }
+  }
+  return entries;
+}
+
+const ACTIVE_REQUEST_STATUSES: readonly RequestStatus[] = ["PENDING", "APPROVED", "IN_PROGRESS"];
+
+/** Noms des auteurs d'étapes, pour afficher le suivi côté demandeur et responsable. */
+export async function listActorNames(ids: string[]) {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return {} as Record<string, string>;
+  const users = await prisma.user.findMany({
+    where: { id: { in: unique } },
+    select: { id: true, fullName: true },
+  });
+  return Object.fromEntries(users.map((user) => [user.id, user.fullName])) as Record<string, string>;
+}
+
+/**
+ * LIT-19 : demandes qui peuvent encore avancer, dans le périmètre de l'acteur.
+ * Un responsable d'équipe ne voit que les demandes des membres de son équipe ;
+ * un administrateur voit tout. Un rôle sans `request:transition` est refusé ici aussi.
+ */
+export async function listRequestsToAdvance(actorId: string) {
+  const actor = await prisma.user.findUnique({
+    where: { id: actorId },
+    select: { role: true, teamId: true },
+  });
+  if (!actor) throw new ApiError("UNAUTHENTICATED", 401, "Session expirée.");
+  if (actor.role !== "ADMIN" && actor.role !== "TEAM_LEAD") {
+    throw new ApiError("FORBIDDEN", 403, "Accès refusé.");
+  }
+  const teamScope =
+    actor.role === "TEAM_LEAD" ? { requester: { teamId: actor.teamId ?? "" } } : {};
+
+  return prisma.request.findMany({
+    where: { status: { in: [...ACTIVE_REQUEST_STATUSES] }, ...teamScope },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      ...MY_REQUESTS_SELECT,
+      requester: { select: { fullName: true } },
+    },
+  });
+}
+
+/**
+ * LIT-19 : faire avancer une demande sans sauter d'étape. La ligne est
+ * verrouillée (`FOR UPDATE`) : deux responsables qui cliquent en même temps
+ * passent l'un après l'autre, le second voit le nouveau statut et reçoit 409.
+ * Chaque transition ajoute une entrée datée `{ status, at, byId }` à l'historique.
+ */
+export async function transitionRequest(
+  requestId: string,
+  nextStatus: RequestStatus,
+  actorId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Request" WHERE "id" = ${requestId} FOR UPDATE
+    `;
+    if (locked.length === 0) throw new ApiError("NOT_FOUND", 404, "Demande introuvable.");
+
+    const request = await tx.request.findUnique({
+      where: { id: requestId },
+      select: {
+        id: true,
+        status: true,
+        statusHistory: true,
+        type: true,
+        itemLabel: true,
+        requesterId: true,
+        requester: { select: { teamId: true } },
+      },
+    });
+    if (!request) throw new ApiError("NOT_FOUND", 404, "Demande introuvable.");
+
+    const actor = await tx.user.findUnique({
+      where: { id: actorId },
+      select: { role: true, teamId: true },
+    });
+    if (!actor) throw new ApiError("UNAUTHENTICATED", 401, "Session expirée.");
+    if (actor.role !== "ADMIN" && actor.role !== "TEAM_LEAD") {
+      throw new ApiError("FORBIDDEN", 403, "Accès refusé.");
+    }
+    if (actor.role === "TEAM_LEAD" && (!actor.teamId || request.requester.teamId !== actor.teamId)) {
+      throw new ApiError("FORBIDDEN", 403, "Cette demande appartient à une autre équipe.");
+    }
+
+    if (!canTransitionRequest(request.status, nextStatus)) {
+      throw new ApiError(
+        "INVALID_TRANSITION",
+        409,
+        "Étape impossible : cette demande ne peut pas passer directement à cette étape.",
+      );
+    }
+
+    const at = new Date();
+    const history = [
+      ...readRequestHistory(request.statusHistory),
+      { status: nextStatus, at: at.toISOString(), byId: actorId },
+    ];
+
+    const updated = await tx.request.update({
+      where: { id: request.id },
+      data: { status: nextStatus, statusHistory: history },
+      select: MY_REQUESTS_SELECT,
+    });
+
+    await audit(tx, {
+      userId: actorId,
+      action: "REQUEST_TRANSITION",
+      entityType: "Request",
+      entityId: request.id,
+      payload: {
+        from: request.status,
+        to: nextStatus,
+        type: request.type,
+        itemLabel: request.itemLabel,
+        requesterId: request.requesterId,
+      },
+    });
+
+    return updated;
+  });
 }
