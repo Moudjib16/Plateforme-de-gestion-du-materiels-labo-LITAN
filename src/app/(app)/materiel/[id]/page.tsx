@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Printer } from "lucide-react";
 import { auth } from "@/auth";
 import {
   equipmentAssignment,
   equipmentDetail,
   equipmentFields,
   equipmentForm,
+  equipmentLabel,
   equipmentStatusLabels,
   loanStatusLabels,
   loans,
@@ -41,6 +42,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   });
 
   const canWrite = can(session?.user.role, "equipment:write");
+  const canPrintQr = can(session?.user.role, "equipment:qr");
   const canAssign = can(session?.user.role, "equipment:assign");
   // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
   const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
@@ -102,12 +104,25 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
           <h1 className="mt-1 text-3xl font-semibold text-navy">{equipment.designation}</h1>
           <p className="mt-1 font-mono text-sm text-grey">{equipment.reference}</p>
         </div>
-        {canWrite ? (
-          <DetailActions
-            id={equipment.id}
-            reference={equipment.reference}
-            archived={equipment.isArchived}
-          />
+        {canWrite || canPrintQr ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {canPrintQr ? (
+              <Link
+                href={`/etiquette/${equipment.id}`}
+                className="inline-flex h-11 items-center gap-1.5 rounded-md border border-line bg-white px-4 text-base font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+              >
+                <Printer size={16} aria-hidden />
+                {equipmentLabel.printLink}
+              </Link>
+            ) : null}
+            {canWrite ? (
+              <DetailActions
+                id={equipment.id}
+                reference={equipment.reference}
+                archived={equipment.isArchived}
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
 

@@ -6,7 +6,7 @@ Elle complète `docs/API-CONVENTIONS.md` et reflète l'implémentation de `src/l
 Sources :
 
 - Issue #34 — DOC-02 · Matrice des rôles et permissions.
-- [`src/lib/rbac.ts`](../../src/lib/rbac.ts) — source de vérité des permissions (16 clés).
+- [`src/lib/rbac.ts`](../../src/lib/rbac.ts) — source de vérité des permissions (17 clés).
 - [`docs/API-CONVENTIONS.md`](../API-CONVENTIONS.md) — contrat des route handlers.
 - [`docs/DATA-MODEL.md`](../DATA-MODEL.md) — entités et énumération `Role`.
 
@@ -53,7 +53,7 @@ Sources :
 | 10 | Gérer les référentiels (catégories, emplacements, fournisseurs) | LIT-06 | ✓ | ✗ | ✗ | ✗ | ✗ | `equipment:write` |
 | 11 | Consulter l'historique d'un matériel | LIT-13 | ✓ | ✓ | ✓ | ✓ | ✗ | `equipment:history` |
 | 12 | Affecter durablement un matériel | LIT-14 | ✓ | ✗ | ✗ | ✗ | ✗ | `equipment:assign` |
-| 13 | Imprimer une étiquette QR | LIT-20 | ✓ | ✗ | ✗ | ✗ | ✗ | `equipment:write` — pas de permission dédiée (écart) |
+| 13 | Imprimer une étiquette QR | LIT-20 | ✓ | ✗ | ✗ | ✗ | ✗ | `equipment:qr` |
 | 14 | Ouvrir une fiche via QR | LIT-20 | ✓ | ✓ | ✓ | ✓ | ✓ | `equipment:read` (fiche seule, sans historique pour GUEST) |
 
 ### Stock des composants (LIT-08, LIT-09, LIT-15)
@@ -113,8 +113,9 @@ Sources :
 |------------|-------|----------------------|
 | `equipment:read` | ADMIN, TEAM_LEAD, MEMBER, ASSOCIATE, GUEST | 5, 6, 14 |
 | `equipment:history` | ADMIN, TEAM_LEAD, MEMBER, ASSOCIATE | 11 |
-| `equipment:write` | ADMIN | 7–10, 13 |
+| `equipment:write` | ADMIN | 7–10 |
 | `equipment:assign` | ADMIN | 12 |
+| `equipment:qr` | ADMIN | 13 |
 | `stock:read` | ADMIN, TEAM_LEAD, MEMBER, ASSOCIATE | 15, 21 |
 | `stock:write` | ADMIN | 16, 17, 20 |
 | `loan:request` | ADMIN, TEAM_LEAD, MEMBER, ASSOCIATE | 18, 22 |
@@ -132,7 +133,6 @@ Sources :
 
 - **Ligne 11 — historique et GUEST** : corrigé avec la permission dédiée `equipment:history`, qui exclut `GUEST`.
 - **Ligne 12 — affectation durable** : couverte par la permission dédiée `equipment:assign` (`ADMIN` uniquement).
-- **Ligne 13 — impression QR** : pas de permission dédiée ; utilise `equipment:write`.
 - **Ligne 29 — maintenance préventive** : pas de permission dédiée ; utilise `intervention:manage`.
 - **Ligne 31 — lecture des demandes** : pas de `request:read` ; utilise le filtre d'appartenance `requesterId`.
 - **Ligne 32 — validation des demandes** : LIT-19 confie la validation au responsable d'équipe, mais
@@ -179,7 +179,7 @@ Sources :
 2. **Périmètre « son équipe »** : `TEAM_LEAD` valide/refuse et fait avancer les demandes de son équipe
    uniquement. L'appartenance se vérifie dans le service, pas dans la matrice.
 3. **Historique et GUEST** : GUEST est exclu de l'historique (ligne 11) via la permission dédiée `equipment:history` (LIT-13).
-4. **Écarts de permissions** : les lignes 13, 29, 31, 34, 36–37, 38–39 réutilisent une permission
+4. **Écarts de permissions** : les lignes 29, 31, 34, 36–37, 38–39 réutilisent une permission
    existante ou n'ont pas de clé RBAC. Aucune permission n'est inventée ici.
 5. **Retours** : seuls ADMIN et TEAM_LEAD enregistrent un retour (matériel ou composant), y compris
    pour un emprunt demandé par un MEMBER ou un ASSOCIATE. Règle actuelle confirmée ; à revoir si le
