@@ -146,6 +146,16 @@ export const equipmentDetail = {
   noNote: "Aucune note.",
 } as const;
 
+export const equipmentLabel = {
+  eyebrow: "Inventaire",
+  title: "Étiquette QR",
+  printLink: "Imprimer l'étiquette QR",
+  print: "Imprimer",
+  back: "Retour à la fiche",
+  labelTitle: "Étiquette du matériel",
+  hint: "Le QR ouvre la fiche du matériel après connexion.",
+} as const;
+
 export const equipmentAssignment = {
   eyebrow: "Affectation",
   title: "Affectation durable",

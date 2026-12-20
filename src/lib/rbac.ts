@@ -7,6 +7,7 @@ export const PERMISSIONS = {
   "equipment:history": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
   "equipment:write": ["ADMIN"],
   "equipment:assign": ["ADMIN"],
+  "equipment:qr": ["ADMIN"],
   "stock:read": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],
   "stock:write": ["ADMIN"],
   "loan:request": ["ADMIN", "TEAM_LEAD", "MEMBER", "ASSOCIATE"],

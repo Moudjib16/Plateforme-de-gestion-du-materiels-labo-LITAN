@@ -101,8 +101,8 @@ Rien ne se commit avec une de ces quatre commandes rouge. La CI `verify`
   `rbac.ts` réserve `request:validate` à ADMIN. Trancher avant S3.
 - **Historique et invité (LIT-13)** : `equipment:read` inclut GUEST, l'historique doit
   l'exclure. Correctif côté service attendu.
-- **Permissions réutilisées** : affectation, QR, maintenance préventive, tableau de bord,
-  exports n'ont pas de clé dédiée. Étendre `rbac.ts` avant d'écrire l'écran concerné.
+- **Permissions réutilisées** : maintenance préventive, tableau de bord, exports n'ont pas
+  de clé dédiée. Étendre `rbac.ts` avant d'écrire l'écran concerné.
 - **Multilingue (LIT-26)** : le CDC demande de « prévoir », la story est Could. Tant que
   LIT-26 n'est pas commencée, aucun texte visible ne se code en dur dans un composant.
 

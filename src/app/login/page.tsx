@@ -1,11 +1,42 @@
 import Image from "next/image";
 import { AuthError } from "next-auth";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
+import { safeCallbackPath } from "@/lib/safe-redirect";
 import { LoginForm } from "./login-form";
 
+function allowedOrigins(authUrl: string | undefined, requestOrigin: string | undefined) {
+  const origins = new Set<string>();
+  if (authUrl) {
+    try {
+      origins.add(new URL(authUrl).origin);
+    } catch {
+      // AUTH_URL invalide : l'origine de la requête reste la seule autorisée.
+    }
+  }
+  if (requestOrigin) origins.add(requestOrigin);
+  return origins;
+}
+
 export default async function LoginPage(props: PageProps<"/login">) {
-  const { error } = await props.searchParams;
+  const { error, callbackUrl } = await props.searchParams;
+  const rawCallback = Array.isArray(callbackUrl) ? callbackUrl[0] : callbackUrl;
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const proto = requestHeaders.get("x-forwarded-proto") ?? "http";
+  const requestOrigin = host ? `${proto}://${host}` : undefined;
+  const origins = allowedOrigins(process.env.AUTH_URL, requestOrigin);
+  let target = safeCallbackPath(rawCallback, "/");
+  if (target === "/" && typeof rawCallback === "string" && rawCallback !== "/") {
+    for (const origin of origins) {
+      const candidate = safeCallbackPath(rawCallback, "/", origin);
+      if (candidate !== "/") {
+        target = candidate;
+        break;
+      }
+    }
+  }
 
   async function login(formData: FormData) {
     "use server";
@@ -13,11 +44,17 @@ export default async function LoginPage(props: PageProps<"/login">) {
       await signIn("credentials", {
         username: String(formData.get("username") ?? ""),
         password: String(formData.get("password") ?? ""),
-        redirectTo: "/",
+        redirectTo: target,
       });
     } catch (err) {
       // NEXT_REDIRECT est un throw attendu : ne jamais l'avaler.
-      if (err instanceof AuthError) redirect("/login?error=1");
+      if (err instanceof AuthError) {
+        redirect(
+          target === "/"
+            ? "/login?error=1"
+            : `/login?error=1&callbackUrl=${encodeURIComponent(target)}`,
+        );
+      }
       throw err;
     }
   }

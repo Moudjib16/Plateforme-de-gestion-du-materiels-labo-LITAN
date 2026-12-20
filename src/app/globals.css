@@ -26,3 +26,14 @@ body {
   background: #fd6d01;
   color: #ffffff;
 }
+
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+}
