@@ -23,6 +23,8 @@ export default async function ComponentsPage() {
     can(session?.user.role, "stock:write") ? listReferentials("location") : Promise.resolve([]),
   ]);
 
+  const lowStock = rows.filter((row) => row.isLowStock);
+
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div>
@@ -33,6 +35,24 @@ export default async function ComponentsPage() {
         <p className="mt-1 text-grey">{t.subtitle}</p>
         <p className="mt-2 text-sm text-grey">{t.count(rows.length)}</p>
       </div>
+
+      {lowStock.length > 0 ? (
+        <section
+          role="status"
+          aria-live="polite"
+          className="rounded-md border-l-4 border-orange bg-orange/10 p-4 text-navy"
+        >
+          <p className="font-semibold">{t.alertTitle(lowStock.length)}</p>
+          <p className="mt-1 text-sm">{t.alertHint}</p>
+          <ul className="mt-2 list-inside list-disc text-sm">
+            {lowStock.map((row) => (
+              <li key={row.id}>
+                {row.name} : {row.quantity} / {t.threshold} {row.minThreshold}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <ComponentManager
         rows={rows}
