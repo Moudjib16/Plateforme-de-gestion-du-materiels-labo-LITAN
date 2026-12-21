@@ -34,6 +34,7 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [open, setOpen] = useState<{ id: string; type: "IN" | "OUT" } | null>(null);
+  const [thresholdFor, setThresholdFor] = useState<string | null>(null);
 
   async function send(key: string, path: string, method: string, body: unknown, success?: string) {
     setPending(key);
@@ -217,8 +218,52 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
                           <div className="flex flex-wrap gap-2">
                             <button type="button" className={button} onClick={() => setOpen({ id: row.id, type: "IN" })}>{t.entry}</button>
                             <button type="button" className={button} onClick={() => setOpen({ id: row.id, type: "OUT" })}>{t.exit}</button>
+                            <button
+                              type="button"
+                              className={button}
+                              onClick={() => setThresholdFor(thresholdFor === row.id ? null : row.id)}
+                            >
+                              {t.editThreshold}
+                            </button>
                           </div>
                         )}
+                        {thresholdFor === row.id ? (
+                          <form
+                            className="mt-2 flex flex-wrap items-end gap-2"
+                            onSubmit={(event) => {
+                              event.preventDefault();
+                              const value = Number(new FormData(event.currentTarget).get("minThreshold") ?? 0);
+                              void send(
+                                `${row.id}-threshold`,
+                                `/api/components/${row.id}`,
+                                "PATCH",
+                                { minThreshold: value },
+                                t.thresholdSaved(row.name, value),
+                              );
+                              setThresholdFor(null);
+                            }}
+                          >
+                            <div>
+                              <label htmlFor={`${row.id}-threshold`} className="block text-xs text-grey">
+                                {t.thresholdFor(row.name)}
+                              </label>
+                              <input
+                                id={`${row.id}-threshold`}
+                                name="minThreshold"
+                                type="number"
+                                min={0}
+                                defaultValue={row.minThreshold}
+                                className="mt-1 h-9 w-20 rounded-md border border-grey px-2 text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                              />
+                            </div>
+                            <button type="submit" disabled={pending !== null} className={button}>
+                              {pending === `${row.id}-threshold` ? t.saving : t.save}
+                            </button>
+                            <button type="button" className={button} onClick={() => setThresholdFor(null)}>
+                              {t.cancel}
+                            </button>
+                          </form>
+                        ) : null}
                       </td>
                     ) : null}
                   </tr>

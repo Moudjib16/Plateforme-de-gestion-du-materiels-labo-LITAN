@@ -176,6 +176,52 @@ describe("LIT-09 — emprunt et retour d'un composant", () => {
   });
 });
 
+describe("LIT-15 — alerte de stock faible", () => {
+  it("seuil 10, stock 11, sortie de 2 : l'alerte apparaît", async () => {
+    const component = await createComponent(
+      { name: `${RUN}-Alerte`, type: "Consommable", quantity: 11, minThreshold: 10, locationId },
+      actorId,
+    );
+    expect(component.isLowStock).toBe(false);
+
+    const after = await recordMovement(component.id, { type: "OUT", quantity: 2, reason: "LOAN" }, actorId);
+    expect(after.component.quantity).toBe(9);
+    expect(after.component.isLowStock).toBe(true);
+
+    const rows = await listComponents();
+    expect(rows.find((row) => row.id === component.id)?.isLowStock).toBe(true);
+
+    const trace = await prisma.auditLog.findFirst({
+      where: { entityId: component.id, action: "COMPONENT_BORROW" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(trace?.payload).toMatchObject({ stockAfter: 9, lowStock: true });
+  });
+
+  it("le seuil se règle par composant : le même stock alerte ou non selon le seuil", async () => {
+    const component = await createComponent(
+      { name: `${RUN}-Seuil`, type: "Consommable", quantity: 5, minThreshold: 2, locationId },
+      actorId,
+    );
+    expect((await getComponent(component.id)).isLowStock).toBe(false);
+
+    const raised = await updateComponent(component.id, { minThreshold: 6 }, actorId);
+    expect(raised.isLowStock).toBe(true);
+    expect(raised.quantity).toBe(5);
+
+    const lowered = await updateComponent(component.id, { minThreshold: 1 }, actorId);
+    expect(lowered.isLowStock).toBe(false);
+
+    const other = await createComponent(
+      { name: `${RUN}-Seuil-Autre`, type: "Consommable", quantity: 5, minThreshold: 1, locationId },
+      actorId,
+    );
+    // Le seuil de l'un ne touche pas l'autre : il est bien porté par le composant.
+    expect((await updateComponent(component.id, { minThreshold: 10 }, actorId)).isLowStock).toBe(true);
+    expect((await getComponent(other.id)).isLowStock).toBe(false);
+  });
+});
+
 describe("modification et suppression", () => {
   it("modifie le nom et le seuil sans toucher au stock", async () => {
     const component = await createComponent(
