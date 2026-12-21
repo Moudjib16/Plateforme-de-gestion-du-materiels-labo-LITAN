@@ -457,6 +457,27 @@ export const components = {
   none: "—",
 } as const;
 
+export const maintenance = {
+  eyebrow: "Maintenance",
+  reportTitle: "Signaler une panne",
+  reportSubtitle: "Le matériel passe « en panne » et une intervention corrective est ouverte.",
+  description: "Description de la panne",
+  descriptionHint: "Symptômes, message d'erreur, circonstances.",
+  photoUrl: "Photo (URL, facultatif)",
+  photoHint: "Lien http(s) ou chemin interne commençant par /.",
+  submit: "Signaler la panne",
+  submitting: "Envoi…",
+  reported: "Panne signalée. Le matériel est marqué « en panne ».",
+  brokenNotice:
+    "Une panne est déjà signalée pour ce matériel : une intervention corrective attend une réparation.",
+  noOpenIntervention: "Aucune intervention ouverte n'est enregistrée pour ce matériel.",
+  reportedOn: (date: string, author: string) => `Signalée le ${date} par ${author}`,
+  descriptionRequired: "Décrivez la panne (3 caractères minimum).",
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "Le signalement a échoué. Réessayez dans un instant.",
+} as const;
+
 export const equipmentHistory = {
   eyebrow: "Traçabilité",
   title: "Historique",
@@ -482,6 +503,8 @@ export const equipmentHistory = {
     LOAN_APPROVE: "Emprunt validé",
     LOAN_REJECT: "Emprunt refusé",
     LOAN_RETURN: "Retour d'emprunt",
+    INTERVENTION_REPORT: "Signalement de panne",
+    INTERVENTION_CLOSE: "Clôture d'intervention",
   } as Record<string, string>,
   fallbackAction: "Événement",
   forUser: (name: string) => `Pour ${name}`,
