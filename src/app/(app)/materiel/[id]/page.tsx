@@ -11,18 +11,21 @@ import {
   equipmentStatusLabels,
   loanStatusLabels,
   loans,
+  maintenance,
 } from "@/lib/i18n/fr";
 import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
 import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment";
 import { listEquipmentHistory } from "@/lib/services/equipment-history";
 import { isLoanable, listEquipmentLoans } from "@/lib/services/loans";
+import { listOpenInterventions } from "@/lib/services/maintenance";
 import { ApiError } from "@/lib/errors";
 import { EquipmentForm } from "../equipment-form";
 import { AssignmentForm } from "./assignment-form";
 import { DetailActions } from "./detail-actions";
 import { HistorySection } from "./history-section";
 import { LoanForm } from "./loan-form";
+import { ReportFailureForm } from "./report-failure-form";
 
 /** LIT-05 : la fiche reste accessible une fois le matériel archivé, sinon l'historique serait perdu. */
 export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) {
@@ -47,8 +50,9 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
   const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
   const canViewHistory = can(session?.user.role, "equipment:history");
+  const canReport = session ? can(session.user.role, "maintenance:report") : false;
 
-  const [loanInfo, options, history] = await Promise.all([
+  const [loanInfo, options, history, openInterventions] = await Promise.all([
     canRequestLoan && session && !equipment.isArchived
       ? listEquipmentLoans(equipment.id, session.user.id)
       : Promise.resolve(null),
@@ -58,6 +62,9 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
       : Promise.resolve(null),
     canViewHistory
       ? listEquipmentHistory(equipment.id, historyPagination)
+      : Promise.resolve(null),
+    canReport && !equipment.isArchived
+      ? listOpenInterventions(equipment.id)
       : Promise.resolve(null),
   ]);
   const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
@@ -147,6 +154,44 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
           <p className="mt-1 text-navy">{equipment.notes ?? equipmentDetail.noNote}</p>
         </div>
       </section>
+
+      {canReport && !equipment.isArchived ? (
+        <section className="mt-6 rounded-xl border border-line bg-white p-5">
+          <p className="text-sm font-medium uppercase tracking-wide text-grey">
+            {maintenance.eyebrow}
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-navy">{maintenance.reportTitle}</h2>
+          <p className="mt-1 text-sm text-grey">{maintenance.reportSubtitle}</p>
+
+          {equipment.status === "BROKEN" ? (
+            <>
+              <p
+                role="status"
+                className="mt-4 rounded-md border-l-4 border-orange bg-orange/10 p-4 text-base text-navy"
+              >
+                {maintenance.brokenNotice}
+              </p>
+              {openInterventions && openInterventions.length > 0 ? (
+                <ul className="mt-4 space-y-2 text-sm text-navy">
+                  {openInterventions.map((intervention) => (
+                    <li key={intervention.id} className="rounded-md border border-line p-3">
+                      <p>{intervention.description ?? maintenance.noOpenIntervention}</p>
+                      <p className="mt-1 text-xs text-grey">
+                        {maintenance.reportedOn(
+                          date(new Date(intervention.date)),
+                          intervention.reportedBy?.fullName ?? "—",
+                        )}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : (
+            <ReportFailureForm equipmentId={equipment.id} />
+          )}
+        </section>
+      ) : null}
 
       {loanInfo ? (
         <section className="mt-6 rounded-xl border border-line bg-white p-5">
