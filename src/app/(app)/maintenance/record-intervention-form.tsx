@@ -50,7 +50,16 @@ export function RecordInterventionForm({ equipment }: { equipment: EquipmentOpti
         if (field && !next[field]) next[field] = issue.message;
       }
       setErrors(next);
-      setFormError(copy.resultRequired);
+      setFormError(
+        next.equipmentId ??
+          next.type ??
+          next.date ??
+          next.technician ??
+          next.cost ??
+          next.result ??
+          next.description ??
+          copy.resultRequired,
+      );
       return;
     }
 

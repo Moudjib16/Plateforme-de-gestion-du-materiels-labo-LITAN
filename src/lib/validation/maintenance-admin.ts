@@ -8,18 +8,22 @@ const optionalText = (max: number) =>
     .transform((value) => (value === "" ? undefined : value))
     .optional();
 
-const optionalCost = z
-  .string()
-  .trim()
-  .transform((value) => (value === "" ? undefined : Number(value.replace(",", "."))))
-  .pipe(
-    z
-      .number()
-      .finite("Coût invalide.")
-      .min(0, "Le coût ne peut pas être négatif.")
-      .max(99999999, "Coût trop élevé.")
-      .optional(),
-  );
+const optionalCost = z.preprocess(
+  (value) => {
+    if (value === undefined) return undefined;
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      return trimmed === "" ? undefined : Number(trimmed.replace(",", "."));
+    }
+    return value;
+  },
+  z
+    .number({ message: "Coût invalide." })
+    .finite("Coût invalide.")
+    .min(0, "Le coût ne peut pas être négatif.")
+    .max(99999999, "Coût trop élevé.")
+    .optional(),
+);
 
 /** LIT-17 : clôturer une intervention ouverte (résultat obligatoire). */
 export const closeInterventionSchema = z.object({
