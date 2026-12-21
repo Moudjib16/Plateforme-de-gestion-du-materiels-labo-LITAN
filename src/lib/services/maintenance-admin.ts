@@ -47,6 +47,16 @@ export async function closeIntervention(
   actorId: string,
 ) {
   return prisma.$transaction(async (tx) => {
+    const ref = await tx.intervention.findUnique({
+      where: { id: interventionId },
+      select: { equipmentId: true },
+    });
+    if (!ref) throw new ApiError("NOT_FOUND", 404, "Intervention introuvable.");
+
+    // Verrouille le matériel avant de lire l'état : deux clôtures simultanées
+    // se sérialisent et la seconde voit CLOSED (409).
+    await tx.$queryRaw`SELECT "id" FROM "Equipment" WHERE "id" = ${ref.equipmentId} FOR UPDATE`;
+
     const found = await tx.intervention.findUnique({
       where: { id: interventionId },
       select: { id: true, status: true, equipmentId: true, type: true },
@@ -55,8 +65,6 @@ export async function closeIntervention(
     if (found.status === "CLOSED") {
       throw new ApiError("INVALID_TRANSITION", 409, "Cette intervention est déjà clôturée.");
     }
-
-    await tx.$queryRaw`SELECT "id" FROM "Equipment" WHERE "id" = ${found.equipmentId} FOR UPDATE`;
 
     const closed = await tx.intervention.update({
       where: { id: found.id },
