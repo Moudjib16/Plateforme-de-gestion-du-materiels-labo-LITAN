@@ -2,12 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users } from "lucide-react";
+import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users, Wrench } from "lucide-react";
 import {
   accounts,
   app,
   components,
   loanValidation,
+  maintenanceAdmin,
   referentials,
   requests,
   roleLabels,
@@ -62,6 +63,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <ClipboardList size={16} aria-hidden />
                 {requests.nav}
+              </Link>
+            ) : null}
+            {can(session.user.role, "intervention:manage") ? (
+              <Link
+                href="/maintenance"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                <Wrench size={16} aria-hidden />
+                {maintenanceAdmin.nav}
               </Link>
             ) : null}
             {can(session.user.role, "equipment:write") ? (
