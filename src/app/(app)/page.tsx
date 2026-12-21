@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { roleLabels } from "@/lib/i18n/fr";
+import { dashboard as t, equipmentStatusLabels, roleLabels } from "@/lib/i18n/fr";
+import { dashboardCounts } from "@/lib/services/dashboard";
 
 const modules = [
   {
@@ -14,10 +15,70 @@ const modules = [
   { title: "Pilotage", text: "Tableau de bord, journal, exports.", sprint: "S4" },
 ];
 
+const card =
+  "rounded-xl border border-line bg-white p-5 transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
+
+/** LIT-22 : le tableau de bord de l'administrateur. Chaque compteur est un lien vers la liste filtrée. */
 export default async function Home() {
   // Session garantie par le layout (app).
   const session = await auth();
   const user = session?.user;
+  const isAdmin = user?.role === "ADMIN";
+
+  if (isAdmin) {
+    const counts = await dashboardCounts();
+    const activity = [
+      { counter: counts.loansInProgress, label: t.loansInProgress },
+      { counter: counts.lowStock, label: t.lowStock },
+      { counter: counts.openRequests, label: t.openRequests },
+      { counter: counts.openBreakdowns, label: t.openBreakdowns },
+    ];
+
+    return (
+      <>
+        <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+          {t.eyebrow}
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold text-navy">{t.title}</h1>
+        <p className="mt-2 text-grey">{t.subtitle}</p>
+
+        <section aria-labelledby="equipment-title" className="mt-8">
+          <h2 id="equipment-title" className="text-lg font-semibold text-navy">
+            {t.equipmentTitle}
+          </h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {counts.equipmentByStatus.map((counter) => (
+              <Link
+                key={counter.key}
+                href={counter.href}
+                aria-label={t.openList(equipmentStatusLabels[counter.key as keyof typeof equipmentStatusLabels])}
+                className={card}
+              >
+                <p className="text-sm text-grey">
+                  {equipmentStatusLabels[counter.key as keyof typeof equipmentStatusLabels]}
+                </p>
+                <p className="mt-1 text-3xl font-semibold text-navy">{counter.count}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="activity-title" className="mt-8">
+          <h2 id="activity-title" className="text-lg font-semibold text-navy">
+            {t.activityTitle}
+          </h2>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {activity.map(({ counter, label }) => (
+              <Link key={counter.key} href={counter.href} aria-label={t.openList(label)} className={card}>
+                <p className="text-sm text-grey">{label}</p>
+                <p className="mt-1 text-3xl font-semibold text-navy">{counter.count}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <>
@@ -48,11 +109,7 @@ export default async function Home() {
             </>
           );
           return module.href ? (
-            <Link
-              key={module.title}
-              href={module.href}
-              className="rounded-xl border border-line bg-white p-5 transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-            >
+            <Link key={module.title} href={module.href} className={card}>
               {content}
             </Link>
           ) : (

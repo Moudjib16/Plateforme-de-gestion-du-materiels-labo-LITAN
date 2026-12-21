@@ -1,4 +1,5 @@
 import type { LoanStatus } from "@prisma/client";
+import Link from "next/link";
 import { auth } from "@/auth";
 import { app, loanReturn, loanValidation as copy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
@@ -28,8 +29,10 @@ const badgePositive = "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs f
 const badgeNeutral = "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-grey";
 
 /** LIT-11 : file de validation des demandes d'emprunt. */
-export default async function EmpruntsPage() {
+export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
   const session = await auth();
+  const { statut } = await props.searchParams;
+  const active = typeof statut === "string" ? statut : undefined;
 
   // Confort d'affichage : la seule vérité est le 403 de l'API.
   if (!can(session?.user.role, "loan:validate")) {
@@ -85,6 +88,12 @@ export default async function EmpruntsPage() {
       <h1 className="mt-1 text-3xl font-semibold text-navy">{copy.title}</h1>
       <p className="mt-1 text-grey">{copy.subtitle}</p>
 
+      {active ? (
+        <p role="status" className="mt-3 text-sm text-grey">
+          {copy.filtered} <Link href="/emprunts" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">{copy.filterAll}</Link>
+        </p>
+      ) : null}
+{(!active || active === "en-attente") ? (
       <section aria-labelledby="pending-title" className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="pending-title" className="text-lg font-semibold text-navy">
@@ -126,7 +135,9 @@ export default async function EmpruntsPage() {
           </div>
         )}
       </section>
+) : null}
 
+{(!active || active === "en-cours") ? (
       <section aria-labelledby="returns-title" className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="returns-title" className="text-lg font-semibold text-navy">
@@ -166,7 +177,9 @@ export default async function EmpruntsPage() {
           </div>
         )}
       </section>
+) : null}
 
+{(!active || active === "historique") ? (
       <section aria-labelledby="decided-title" className="mt-8">
         <h2 id="decided-title" className="mb-3 text-lg font-semibold text-navy">
           {copy.decidedTitle}
@@ -212,6 +225,7 @@ export default async function EmpruntsPage() {
           </div>
         )}
       </section>
+) : null}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/auth";
 import {
   app,
@@ -36,8 +37,10 @@ function badgeFor(status: keyof typeof requestStatusLabels) {
 }
 
 /** LIT-18/LIT-19 : déclarer un besoin, suivre ses demandes, faire avancer celles de son périmètre. */
-export default async function RequestsPage() {
+export default async function RequestsPage(props: PageProps<"/demandes">) {
   const session = await auth();
+  const { ouvertes } = await props.searchParams;
+  const onlyOpen = ouvertes === "1";
 
   // Confort d'affichage : la seule vérité est le 403 des routes /api/requests.
   if (!session || !can(session.user.role, "request:create")) {
@@ -77,6 +80,12 @@ export default async function RequestsPage() {
       <h1 className="mt-1 text-3xl font-semibold text-navy">{copy.title}</h1>
       <p className="mt-1 text-grey">{copy.subtitle}</p>
 
+      {onlyOpen ? (
+        <p role="status" className="mt-3 text-sm text-grey">
+          {copy.filtered} <Link href="/demandes" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">{copy.filterAll}</Link>
+        </p>
+      ) : null}
+{(!onlyOpen) ? (
       <section aria-labelledby="declare-title" className="mt-8 rounded-xl border border-line bg-white p-5">
         <h2 id="declare-title" className="text-lg font-semibold text-navy">
           {copy.formTitle}
@@ -84,6 +93,7 @@ export default async function RequestsPage() {
         <p className="mt-1 text-sm text-grey">{copy.formSubtitle}</p>
         <RequestForm components={options.components} />
       </section>
+) : null}
 
       {canAdvance ? (
         <section aria-labelledby="advance-title" className="mt-8">
@@ -135,6 +145,7 @@ export default async function RequestsPage() {
         </section>
       ) : null}
 
+{(!onlyOpen) ? (
       <section aria-labelledby="my-requests-title" className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 id="my-requests-title" className="text-lg font-semibold text-navy">
@@ -177,6 +188,7 @@ export default async function RequestsPage() {
           </div>
         )}
       </section>
+) : null}
     </>
   );
 }
