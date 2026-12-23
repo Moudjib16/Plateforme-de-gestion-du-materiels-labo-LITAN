@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { app, loanReturn, loanValidation as copy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
+import { listLoansInProgress } from "@/lib/services/loans";
 import { LoanValidationActions } from "./loan-validation";
 import { ReturnLoanActions } from "./return-loan";
 
@@ -61,14 +62,7 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
         requester: { select: { fullName: true } },
       },
     }),
-    prisma.loan.findMany({
-      where: { status: "APPROVED", ...teamScope },
-      orderBy: { startDate: "asc" },
-      include: {
-        equipment: { select: { reference: true, designation: true } },
-        requester: { select: { fullName: true } },
-      },
-    }),
+    listLoansInProgress(teamScope),
     prisma.loan.findMany({
       where: { status: { in: ["REJECTED", "RETURNED"] }, ...teamScope },
       orderBy: { validatedAt: "desc" },

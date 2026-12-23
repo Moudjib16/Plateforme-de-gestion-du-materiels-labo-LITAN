@@ -1,7 +1,8 @@
-import type { EquipmentStatus, LoanStatus, ReturnCondition } from "@prisma/client";
+import type { EquipmentStatus, LoanStatus, Prisma, ReturnCondition } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { IN_PROGRESS_LOAN } from "@/lib/services/dashboard";
 import type { CreateLoanInput } from "@/lib/validation/loan";
 
 /**
@@ -124,6 +125,17 @@ export async function listEquipmentLoans(equipmentId: string, requesterId: strin
   return { reserved, pending };
 }
 
+/** LIT-12 : emprunts validés, à retourner. `scope` restreint un responsable à son équipe. */
+export function listLoansInProgress(scope: Prisma.LoanWhereInput = {}) {
+  return prisma.loan.findMany({
+    where: { ...scope, ...IN_PROGRESS_LOAN },
+    orderBy: { startDate: "asc" },
+    include: {
+      equipment: { select: { reference: true, designation: true } },
+      requester: { select: { fullName: true } },
+    },
+  });
+}
 
 /** LIT-11/LIT-12 : seules les demandes en attente se valident/refusent ; seul un emprunt validé se retourne. */
 export type LoanAction = "approve" | "reject" | "return";

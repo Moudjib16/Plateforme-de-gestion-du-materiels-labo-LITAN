@@ -1,18 +1,29 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { parsePagination } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
-import {
-  IN_PROGRESS_LOAN,
-  LOW_STOCK_WHERE,
-  OPEN_BREAKDOWNS_WHERE,
-  OPEN_REQUESTS_WHERE,
-  dashboardCounts,
-} from "./dashboard";
+import { equipmentFiltersSchema } from "@/lib/validation/equipment";
+import { listComponents } from "./components";
+import { dashboardCounts } from "./dashboard";
+import { listCatalogue } from "./equipment";
+import { listLoansInProgress } from "./loans";
+import { listInterventions } from "./maintenance-admin";
+import { listRequestsToAdvance } from "./requests";
 
 /**
  * LIT-22 — « Chaque compteur ouvre la liste filtrée correspondante ».
  * Un compteur ne vaut que si la liste filtrée qu'il ouvre affiche le même nombre.
- * Le test recompte donc chaque liste avec la condition que la page applique.
+ * Le test appelle donc les requêtes des pages elles-mêmes, jamais les conditions
+ * du compteur, avec des données pièges (préventive ouverte, emprunt en attente…).
  */
+
+/** Plus que l'ancienne limite de 50 lignes : une liste tronquée doit faire échouer le test. */
+const BREAKDOWNS = 51;
+
+/**
+ * Les autres fichiers de test écrivent dans la même base en parallèle : on relit
+ * compteur et liste jusqu'à un instant stable. Un vrai écart, lui, ne disparaît pas.
+ */
+const settled = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 4000, interval: 50 });
 const RUN = `d${Date.now().toString(36)}`;
 
 let actorId: string;
@@ -39,14 +50,14 @@ beforeAll(async () => {
   });
   equipmentId = equipment.id;
 
-  await prisma.loan.create({
-    data: {
+  await prisma.loan.createMany({
+    data: (["APPROVED", "PENDING", "RETURNED"] as const).map((status) => ({
       equipmentId,
       requesterId: actorId,
       startDate: new Date(),
       endDate: new Date(Date.now() + 86_400_000),
-      status: "APPROVED",
-    },
+      status,
+    })),
   });
 
   await prisma.component.create({
@@ -56,19 +67,27 @@ beforeAll(async () => {
     data: { name: `${RUN}-Stock haut`, type: "Consommable", quantity: 9, minThreshold: 5 },
   });
 
-  await prisma.request.create({
-    data: {
+  await prisma.request.createMany({
+    data: (["PENDING", "IN_PROGRESS", "APPROVED", "DELIVERED", "REJECTED"] as const).map((status) => ({
       requesterId: actorId,
-      type: "REPLENISHMENT",
-      itemLabel: `${RUN}-Demande`,
+      type: "REPLENISHMENT" as const,
+      itemLabel: `${RUN}-Demande ${status}`,
       justification: "Test",
       quantity: 1,
-      status: "PENDING",
-    },
+      status,
+    })),
   });
 
-  await prisma.intervention.create({
-    data: { equipmentId, type: "CORRECTIVE", status: "OPEN" },
+  await prisma.intervention.createMany({
+    data: [
+      ...Array.from({ length: BREAKDOWNS }, () => ({
+        equipmentId,
+        type: "CORRECTIVE" as const,
+        status: "OPEN" as const,
+      })),
+      { equipmentId, type: "PREVENTIVE", status: "OPEN" },
+      { equipmentId, type: "CORRECTIVE", status: "CLOSED" },
+    ],
   });
 });
 
@@ -83,48 +102,70 @@ afterAll(async () => {
 });
 
 describe("LIT-22 — compteurs du tableau de bord", () => {
-  it("chaque compteur annonce le nombre exact de la liste qu'il ouvre", async () => {
-    const dashboard = await dashboardCounts();
-
-    for (const counter of dashboard.equipmentByStatus) {
-      const status = counter.href.split("status=")[1];
-      expect(counter.href).toBe(`/catalogue?status=${status}`);
-      const inList = await prisma.equipment.count({
-        where: { isArchived: false, status: status as never },
+  it.each(["AVAILABLE", "LOANED", "ASSIGNED", "MAINTENANCE", "BROKEN"])(
+    "matériel %s : le compteur égale le total du catalogue filtré",
+    async (status) => {
+      await settled(async () => {
+        const counter = (await dashboardCounts()).equipmentByStatus.find(({ key }) => key === status)!;
+        expect(counter.href).toBe(`/catalogue?status=${status}`);
+        // Même chemin que la page : paramètres d'URL → schéma Zod → listCatalogue.
+        const params = new URL(counter.href, "http://litan.test").searchParams;
+        const filters = equipmentFiltersSchema.parse(Object.fromEntries(params));
+        const { total } = await listCatalogue(parsePagination(params), filters);
+        expect(counter.count).toBe(total);
       });
-      expect(counter.count).toBe(inList);
-    }
+    },
+  );
 
-    const loansInList = await prisma.loan.count({ where: IN_PROGRESS_LOAN });
-    expect(dashboard.loansInProgress.count).toBe(loansInList);
-    expect(dashboard.loansInProgress.href).toBe("/emprunts?statut=en-cours");
-
-    const lowInList = await prisma.component.count({ where: LOW_STOCK_WHERE });
-    expect(dashboard.lowStock.count).toBe(lowInList);
-    expect(dashboard.lowStock.href).toBe("/composants?faible=1");
-
-    const requestsInList = await prisma.request.count({ where: OPEN_REQUESTS_WHERE });
-    expect(dashboard.openRequests.count).toBe(requestsInList);
-    expect(dashboard.openRequests.href).toBe("/demandes?ouvertes=1");
-
-    const breakdownsInList = await prisma.intervention.count({ where: OPEN_BREAKDOWNS_WHERE });
-    expect(dashboard.openBreakdowns.count).toBe(breakdownsInList);
-    expect(dashboard.openBreakdowns.href).toBe("/maintenance?statut=ouvertes");
+  it("emprunts en cours : le compteur égale la liste à retourner", async () => {
+    await settled(async () => {
+      const { loansInProgress } = await dashboardCounts();
+      const list = await listLoansInProgress();
+      expect(loansInProgress.href).toBe("/emprunts?statut=en-cours");
+      expect(loansInProgress.count).toBe(list.length);
+      expect(list.filter((loan) => loan.equipmentId === equipmentId).map((loan) => loan.status)).toEqual(["APPROVED"]);
+    });
   });
 
-  it("les filtres ne comptent que ce qu'ils annoncent", async () => {
-    const dashboard = await dashboardCounts();
+  it("stocks faibles : le compteur égale les composants signalés faibles", async () => {
+    await settled(async () => {
+      const { lowStock } = await dashboardCounts();
+      const list = (await listComponents()).filter((row) => row.isLowStock);
+      expect(lowStock.href).toBe("/composants?faible=1");
+      expect(lowStock.count).toBe(list.length);
+      expect(list.filter((row) => row.name.startsWith(RUN)).map((row) => row.name)).toEqual([`${RUN}-Stock bas`]);
+    });
+  });
 
-    // Le matériel en panne est bien dans la case BROKEN, et pas dans AVAILABLE.
-    const broken = dashboard.equipmentByStatus.find((counter) => counter.key === "BROKEN");
-    expect(broken?.count).toBeGreaterThanOrEqual(1);
-    const available = dashboard.equipmentByStatus.find((counter) => counter.key === "AVAILABLE");
-    expect(available?.count).toBe(await prisma.equipment.count({ where: { isArchived: false, status: "AVAILABLE" } }));
+  it("demandes ouvertes : le compteur égale la liste des demandes à faire avancer", async () => {
+    await settled(async () => {
+      const { openRequests } = await dashboardCounts();
+      const list = await listRequestsToAdvance(actorId);
+      expect(openRequests.href).toBe("/demandes?ouvertes=1");
+      expect(openRequests.count).toBe(list.length);
+      expect(list.filter((row) => row.requesterId === actorId).map((row) => row.status).sort()).toEqual([
+        "APPROVED",
+        "IN_PROGRESS",
+        "PENDING",
+      ]);
+    });
+  });
 
-    // Un composant au-dessus du seuil n'est pas compté comme stock faible.
-    const lowStock = await prisma.component.findMany({ where: LOW_STOCK_WHERE, select: { quantity: true, minThreshold: true } });
-    expect(lowStock.every((row) => row.quantity <= row.minThreshold)).toBe(true);
-    expect(lowStock.some((row) => row.quantity > row.minThreshold)).toBe(false);
+  it("pannes ouvertes : une préventive ouverte n'est ni comptée ni listée, rien n'est tronqué", async () => {
+    await settled(async () => {
+      const { openBreakdowns } = await dashboardCounts();
+      const list = await listInterventions("OPEN_BREAKDOWNS");
+      expect(openBreakdowns.href).toBe("/maintenance?statut=ouvertes");
+      expect(openBreakdowns.count).toBe(list.length);
+      const mine = list.filter((row) => row.equipmentId === equipmentId);
+      expect(mine).toHaveLength(BREAKDOWNS);
+      expect(mine.every((row) => row.type === "CORRECTIVE")).toBe(true);
+    });
+  });
+
+  it("la page maintenance sans filtre montre toujours les préventives ouvertes", async () => {
+    const mine = (await listInterventions("OPEN")).filter((row) => row.equipmentId === equipmentId);
+    expect(mine).toHaveLength(BREAKDOWNS + 1);
   });
 
   it("aucun statut du catalogue n'est oublié ni dupliqué", async () => {

@@ -37,7 +37,7 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
   }
 
   const [open, closed, equipment] = await Promise.all([
-    listInterventions("OPEN"),
+    listInterventions(onlyOpen ? "OPEN_BREAKDOWNS" : "OPEN"),
     listInterventions("CLOSED"),
     prisma.equipment.findMany({
       where: { isArchived: false },
@@ -59,7 +59,7 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
           {copy.filtered} <Link href="/maintenance" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">{copy.filterAll}</Link>
         </p>
       ) : null}
-{(true) ? (
+
       <section aria-labelledby="open-title" className="mt-8">
         <h2 id="open-title" className="mb-3 text-lg font-semibold text-navy">
           {copy.openTitle}
@@ -101,7 +101,6 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
           </div>
         )}
       </section>
-) : null}
 
 {(!onlyOpen) ? (
       <section aria-labelledby="record-title" className="mt-8">
