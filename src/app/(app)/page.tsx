@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { dashboard as t, equipmentStatusLabels, roleLabels } from "@/lib/i18n/fr";
+import { can } from "@/lib/rbac";
 import { dashboardCounts } from "@/lib/services/dashboard";
 
 const modules = [
@@ -23,9 +24,8 @@ export default async function Home() {
   // Session garantie par le layout (app).
   const session = await auth();
   const user = session?.user;
-  const isAdmin = user?.role === "ADMIN";
 
-  if (isAdmin) {
+  if (can(user?.role, "dashboard:read")) {
     const counts = await dashboardCounts();
     const activity = [
       { counter: counts.loansInProgress, label: t.loansInProgress },
@@ -48,12 +48,7 @@ export default async function Home() {
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {counts.equipmentByStatus.map((counter) => (
-              <Link
-                key={counter.key}
-                href={counter.href}
-                aria-label={t.openList(equipmentStatusLabels[counter.key as keyof typeof equipmentStatusLabels])}
-                className={card}
-              >
+              <Link key={counter.key} href={counter.href} className={card}>
                 <p className="text-sm text-grey">
                   {equipmentStatusLabels[counter.key as keyof typeof equipmentStatusLabels]}
                 </p>
@@ -69,7 +64,7 @@ export default async function Home() {
           </h2>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {activity.map(({ counter, label }) => (
-              <Link key={counter.key} href={counter.href} aria-label={t.openList(label)} className={card}>
+              <Link key={counter.key} href={counter.href} className={card}>
                 <p className="text-sm text-grey">{label}</p>
                 <p className="mt-1 text-3xl font-semibold text-navy">{counter.count}</p>
               </Link>

@@ -586,6 +586,4 @@ export const dashboard = {
   lowStock: "Stocks faibles",
   openRequests: "Demandes ouvertes",
   openBreakdowns: "Pannes ouvertes",
-  openList: (label: string) => `Ouvrir la liste : ${label}`,
-  total: (count: number) => (count <= 1 ? "1 élément" : `${count} éléments`),
 } as const;
