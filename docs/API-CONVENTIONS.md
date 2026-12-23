@@ -10,7 +10,7 @@ Contrat unique des route handlers Next.js (`src/app/api/**`). Toute route qui s'
 /api/<resource>/[id]/<action>   action métier explicite (rare)
 ```
 
-Ressources : `users`, `equipment`, `equipment/[id]/assign`, `equipment/[id]/history`, `equipment/[id]/restore`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`.
+Ressources : `users`, `equipment`, `equipment/[id]/assign`, `equipment/[id]/history`, `equipment/[id]/restore`, `categories`, `locations`, `suppliers`, `components`, `components/[id]/movements`, `loans`, `loans/[id]/approve|reject|return`, `interventions`, `maintenance-plans`, `requests`, `requests/[id]/transition`, `audit`, `dashboard`, `notifications/overdue`.
 
 Kebab-case, pluriel, pas de verbe dans le nom sauf action métier explicite (`approve`, `return`, `restore`).
 
@@ -23,6 +23,8 @@ LIT-13 : `GET /api/equipment/[id]/history` (`equipment:history`, `GUEST` exclu) 
 LIT-14 : `POST /api/equipment/[id]/assign` (`equipment:assign`, ADMIN uniquement) avec `{ userId }`, `{ teamId }` ou `{ userId: null, teamId: null }` pour retirer l'affectation. Passe le matériel à `ASSIGNED` (ou `AVAILABLE` au retrait) et journalise `EQUIPMENT_ASSIGN` / `EQUIPMENT_UNASSIGN`. Erreurs : `409 EQUIPMENT_ON_LOAN`, `409 EQUIPMENT_NOT_ASSIGNABLE`, `409 INVALID_TRANSITION`.
 
 LIT-18 : `POST /api/requests` (`request:create`) déclare un besoin `PENDING` ; `GET /api/requests` ne renvoie que les demandes de la session (`requesterId`). LIT-19 : `POST /api/requests/[id]/transition` (`request:transition`) avec `{ status }`. Étapes permises : `PENDING → APPROVED | REJECTED`, `APPROVED → IN_PROGRESS`, `IN_PROGRESS → DELIVERED` ; toute autre renvoie `409 INVALID_TRANSITION`. Chaque transition ajoute `{ status, at, byId }` à `statusHistory`. Un `TEAM_LEAD` est limité aux demandes de son équipe (`403`).
+
+LIT-25 : la validation (`approve`) et le refus (`reject`) d'un emprunt envoient un email au demandeur (`SMTP_HOST` configuré ; sans SMTP, le message est seulement journalisé). `POST /api/notifications/overdue` déclenche l'envoi des rappels de retour en retard (emprunts `APPROVED` dont `endDate` est antérieure au jour UTC courant) et renvoie `{ sent, failed }`. L'opération est idempotente : `Loan.overdueReminderSentAt` empêche un second envoi. Le cron quotidien s'authentifie avec `Authorization: Bearer <NOTIFICATIONS_CRON_SECRET>` ; un administrateur connecté peut aussi la déclencher manuellement. Sans jeton valide ni session ADMIN : `401` ou `403`.
 
 ## Réponses
 

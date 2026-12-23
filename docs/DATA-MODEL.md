@@ -112,6 +112,7 @@ model Loan {
   validatedAt     DateTime?
   returnedAt      DateTime?
   returnCondition ReturnCondition? // état saisi au retour
+  overdueReminderSentAt DateTime? // LIT-25 : rappel de retard envoyé une seule fois
   createdAt       DateTime   @default(now())
 }
 ```
@@ -130,6 +131,8 @@ PENDING ──approve──▶ APPROVED ──return──▶ RETURNED
 ```
 
 Approbation : `Equipment.status = LOANED`, `currentUserId = requesterId`. Retour : `status = RETURNED` ; si `returnCondition = BROKEN` alors `Equipment.status = BROKEN` (pas de remise à disposition), sinon `AVAILABLE` et `currentUserId = null`.
+
+Notifications (LIT-25) : `overdueReminderSentAt` est renseigné dans la même transaction que l'audit `LOAN_OVERDUE_REMINDER` après l'envoi du rappel. Un emprunt est en retard quand `status = APPROVED` et `endDate < jour UTC courant` ; le rappel part donc le lendemain de l'échéance, une seule fois. L'email de décision (validation ou refus) est envoyé au demandeur après la transaction ; un échec SMTP n'annule pas la décision.
 
 ## Maintenance
 

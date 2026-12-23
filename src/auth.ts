@@ -67,6 +67,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (pathname === "/login" || pathname.startsWith("/api/auth") || pathname.startsWith("/api/health")) {
         return true;
       }
+      // LIT-25 : le route handler valide lui-même le jeton du cron ou la session admin.
+      if (pathname === "/api/notifications/overdue") {
+        return true;
+      }
       if (pathname.startsWith("/api/")) {
         // L'API répond en JSON, pas en redirection HTML (docs/API-CONVENTIONS.md).
         return session

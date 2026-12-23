@@ -223,6 +223,8 @@ model Loan {
   validatedAt     DateTime?
   returnedAt      DateTime?
   returnCondition ReturnCondition?
+  // LIT-25 : date d'envoi du rappel unique de retour en retard.
+  overdueReminderSentAt DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

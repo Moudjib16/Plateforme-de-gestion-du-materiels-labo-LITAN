@@ -83,6 +83,18 @@ Le workflow `release.yml` rejoue tout le pipeline, construit l'image Docker, la 
 - En CI, `GITHUB_TOKEN` suffit ; aucun secret applicatif n'est nécessaire au build.
 - Un secret qui fuit : rotation immédiate, mention au daily.
 
+## Emails et rappels de retard (LIT-25)
+
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` configurent le relais SMTP de l'intranet (`SMTP_SECURE=true` active TLS implicite ; l'authentification `AUTH PLAIN` n'est autorisée que sur une connexion sécurisée). Sans `SMTP_HOST`, les emails sont seulement journalisés dans les logs de l'application : pratique en dev, insuffisant en production.
+- Les décisions d'emprunt (validation et refus) envoient un email au demandeur ; un échec SMTP est journalisé sans annuler la décision.
+- Les rappels de retour en retard partent par `POST /api/notifications/overdue`, idempotent grâce à `Loan.overdueReminderSentAt`. Le cron de l'hôte (ou un timer systemd) l'appelle une fois par jour avec le jeton `NOTIFICATIONS_CRON_SECRET` :
+
+```cron
+0 8 * * * curl -fsS -X POST -H "Authorization: Bearer $NOTIFICATIONS_CRON_SECRET" https://litan.estin.dz/api/notifications/overdue
+```
+
+Un administrateur connecté peut aussi déclencher la route manuellement. Le jeton se génère avec `openssl rand -base64 32` et se stocke hors dépôt.
+
 ## Déploiement intranet (TECH-05)
 
 1. `docker compose pull` puis `docker compose up -d`.

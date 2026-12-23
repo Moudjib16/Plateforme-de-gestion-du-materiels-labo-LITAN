@@ -587,3 +587,18 @@ export const dashboard = {
   openRequests: "Demandes ouvertes",
   openBreakdowns: "Pannes ouvertes",
 } as const;
+
+// LIT-25 — emails transactionnels (texte brut).
+export const emailTexts = {
+  approvedSubject: (reference: string) => `Demande d'emprunt validée — ${reference}`,
+  rejectedSubject: (reference: string) => `Demande d'emprunt refusée — ${reference}`,
+  overdueSubject: (reference: string) => `Retour en retard — ${reference}`,
+  greeting: (name: string) => `Bonjour ${name},`,
+  approvedBody: (designation: string, reference: string, dates: string) =>
+    `Votre demande d'emprunt pour « ${designation} » (${reference}) ${dates} a été validée.`,
+  rejectedBody: (designation: string, reference: string, dates: string, reason: string) =>
+    `Votre demande d'emprunt pour « ${designation} » (${reference}) ${dates} a été refusée.\n\nMotif : ${reason}`,
+  overdueBody: (designation: string, reference: string, dueDate: string) =>
+    `Le retour du matériel « ${designation} » (${reference}) était prévu le ${dueDate}. Il est en retard : merci de le retourner dès que possible.`,
+  signature: "Cordialement,\nLITAN",
+} as const;
