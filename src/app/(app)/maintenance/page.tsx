@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
+import { ExportActions } from "@/components/export-actions";
 import { app, maintenanceAdmin as copy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
@@ -46,13 +47,25 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
     }),
   ]);
 
+  const canExport = can(session?.user.role, "export:read");
+
   return (
     <>
-      <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
-        {copy.eyebrow}
-      </p>
-      <h1 className="mt-1 text-3xl font-semibold text-navy">{copy.title}</h1>
-      <p className="mt-1 text-grey">{copy.subtitle}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+            {copy.eyebrow}
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold text-navy">{copy.title}</h1>
+          <p className="mt-1 text-grey">{copy.subtitle}</p>
+        </div>
+        {canExport ? (
+          <ExportActions
+            baseHref="/api/interventions/export"
+            query={onlyOpen ? { statut: "ouvertes" } : undefined}
+          />
+        ) : null}
+      </div>
 
       {onlyOpen ? (
         <p role="status" className="mt-3 text-sm text-grey">

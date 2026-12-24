@@ -100,7 +100,7 @@ Matrice de référence (`rbac.ts`) :
 | Gérer les interventions | ✔ | ✘ | ✘ | ✘ | ✘ |
 | Demandes internes (créer / suivre) | ✔ | ✔ | ✔ | ✔ | ✘ |
 | Faire avancer une demande (LIT-19) | ✔ | ✔ | ✘ | ✘ | ✘ |
-| Comptes, rôles, journal, tableau de bord | ✔ | ✘ | ✘ | ✘ | ✘ |
+| Comptes, rôles, journal, tableau de bord, exports | ✔ | ✘ | ✘ | ✘ | ✘ |
 
 Matrice détaillée : [conception/roles-permissions.md](conception/roles-permissions.md).
 

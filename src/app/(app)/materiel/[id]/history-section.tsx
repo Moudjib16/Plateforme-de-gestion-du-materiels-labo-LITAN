@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { EquipmentStatus } from "@prisma/client";
+import { ExportActions } from "@/components/export-actions";
 import { equipmentFields, equipmentHistory, equipmentStatusLabels } from "@/lib/i18n/fr";
 import type { EquipmentHistoryEntry } from "@/lib/services/equipment-history";
 
@@ -9,6 +10,7 @@ type Props = {
   total: number;
   page: number;
   pageSize: number;
+  canExport?: boolean;
 };
 
 const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
@@ -88,7 +90,14 @@ function buildDetailText(entry: EquipmentHistoryEntry): string | null {
 }
 
 /** LIT-13 : historique en lecture seule d'un matériel (aucune action de modification). */
-export function HistorySection({ equipmentId, items, total, page, pageSize }: Props) {
+export function HistorySection({
+  equipmentId,
+  items,
+  total,
+  page,
+  pageSize,
+  canExport = false,
+}: Props) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const pageHref = (targetPage: number) =>
     `/materiel/${equipmentId}?historyPage=${targetPage}#historique`;
@@ -109,9 +118,14 @@ export function HistorySection({ equipmentId, items, total, page, pageSize }: Pr
           </h2>
           <p className="mt-1 text-sm text-grey">{equipmentHistory.subtitle}</p>
         </div>
-        <span className="inline-flex rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-grey">
-          {equipmentHistory.count(total)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-grey">
+            {equipmentHistory.count(total)}
+          </span>
+          {canExport ? (
+            <ExportActions baseHref={`/api/equipment/${equipmentId}/history/export`} compact />
+          ) : null}
+        </div>
       </div>
 
       {items.length === 0 ? (

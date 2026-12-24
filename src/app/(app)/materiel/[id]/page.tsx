@@ -50,6 +50,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
   // LIT-10 : un invité lit la fiche mais ne voit ni périodes ni formulaire (aucun historique).
   const canRequestLoan = session ? can(session.user.role, "loan:request") : false;
   const canViewHistory = can(session?.user.role, "equipment:history");
+  const canExport = can(session?.user.role, "export:read");
   const canReport = session ? can(session.user.role, "maintenance:report") : false;
 
   const [loanInfo, options, history, openInterventions] = await Promise.all([
@@ -270,6 +271,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
           total={history.total}
           page={historyPagination.page}
           pageSize={historyPagination.pageSize}
+          canExport={canExport}
         />
       ) : null}
 

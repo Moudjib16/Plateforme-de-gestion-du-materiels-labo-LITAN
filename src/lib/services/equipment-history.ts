@@ -100,13 +100,17 @@ function extractTargetRef(
  * LIT-13 : historique en lecture seule des mouvements et affectations d'un matériel,
  * du plus récent au plus ancien. Consultable même une fois le matériel archivé.
  */
-export async function listEquipmentHistory(
+async function loadEquipmentHistory(
   equipmentId: string,
-  pagination: Pagination,
-): Promise<{ items: EquipmentHistoryEntry[]; total: number }> {
+  pagination?: Pagination,
+): Promise<{
+  equipment: { id: string; reference: string; designation: string };
+  items: EquipmentHistoryEntry[];
+  total: number;
+}> {
   const equipment = await prisma.equipment.findUnique({
     where: { id: equipmentId },
-    select: { id: true },
+    select: { id: true, reference: true, designation: true },
   });
   if (!equipment) throw new ApiError("NOT_FOUND", 404, "Matériel introuvable.");
 
@@ -141,8 +145,8 @@ export async function listEquipmentHistory(
     prisma.auditLog.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: pagination.skip,
-      take: pagination.take,
+      skip: pagination?.skip,
+      take: pagination?.take,
       select: {
         id: true,
         action: true,
@@ -209,5 +213,18 @@ export async function listEquipmentHistory(
     };
   });
 
+  return { equipment, items, total };
+}
+
+export async function listEquipmentHistory(
+  equipmentId: string,
+  pagination: Pagination,
+): Promise<{ items: EquipmentHistoryEntry[]; total: number }> {
+  const { items, total } = await loadEquipmentHistory(equipmentId, pagination);
   return { items, total };
+}
+
+/** LIT-24 : historique complet d'un matériel pour export Excel / PDF. */
+export async function listAllEquipmentHistory(equipmentId: string) {
+  return loadEquipmentHistory(equipmentId);
 }

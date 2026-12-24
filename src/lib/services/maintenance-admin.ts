@@ -28,6 +28,7 @@ const INTERVENTION_FILTERS = {
   OPEN: { status: "OPEN" },
   OPEN_BREAKDOWNS: OPEN_BREAKDOWNS_WHERE,
   CLOSED: { status: "CLOSED" },
+  ALL: {},
 } as const;
 
 /**
@@ -38,7 +39,12 @@ const INTERVENTION_FILTERS = {
 export function listInterventions(filter: keyof typeof INTERVENTION_FILTERS) {
   return prisma.intervention.findMany({
     where: INTERVENTION_FILTERS[filter],
-    orderBy: filter === "CLOSED" ? { closedAt: "desc" } : { date: "asc" },
+    orderBy:
+      filter === "CLOSED"
+        ? { closedAt: "desc" }
+        : filter === "ALL"
+          ? [{ date: "desc" }, { id: "desc" }]
+          : { date: "asc" },
     take: filter === "CLOSED" ? 50 : undefined,
     select: INTERVENTION_LIST,
   });

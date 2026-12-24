@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   "request:transition": ["ADMIN", "TEAM_LEAD"],
   "audit:read": ["ADMIN"],
   "dashboard:read": ["ADMIN"],
+  "export:read": ["ADMIN"],
   "user:manage": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 
