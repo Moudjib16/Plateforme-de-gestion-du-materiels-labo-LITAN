@@ -2,6 +2,7 @@ import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { OPEN_BREAKDOWNS_WHERE } from "@/lib/services/dashboard";
+import { advanceMaintenancePlan } from "@/lib/services/maintenance-plans";
 import type {
   CloseInterventionInput,
   RecordInterventionInput,
@@ -83,11 +84,12 @@ export async function closeIntervention(
       throw new ApiError("INVALID_TRANSITION", 409, "Cette intervention est déjà clôturée.");
     }
 
+    const now = new Date();
     const closed = await tx.intervention.update({
       where: { id: found.id },
       data: {
         status: "CLOSED",
-        closedAt: new Date(),
+        closedAt: now,
         result: input.result,
         technician: input.technician,
         cost: input.cost,
@@ -124,6 +126,17 @@ export async function closeIntervention(
         restored: remainingOpen === 0,
       },
     });
+
+    // LIT-23 : la clôture d'une préventive avance le plan actif du matériel.
+    if (found.type === "PREVENTIVE") {
+      await advanceMaintenancePlan(tx, {
+        equipmentId: found.equipmentId,
+        doneAt: now,
+        interventionId: found.id,
+        actorId,
+        onlyIfDue: true,
+      });
+    }
 
     return closed;
   });
@@ -174,6 +187,17 @@ export async function recordIntervention(input: RecordInterventionInput, actorId
         result: input.result,
       },
     });
+
+    // LIT-23 : une maintenance préventive enregistrée avance le plan actif.
+    if (input.type === "PREVENTIVE") {
+      await advanceMaintenancePlan(tx, {
+        equipmentId: equipment.id,
+        doneAt: when,
+        interventionId: recorded.id,
+        actorId,
+        onlyIfDue: false,
+      });
+    }
 
     return recorded;
   });

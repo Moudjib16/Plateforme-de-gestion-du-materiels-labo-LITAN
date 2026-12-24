@@ -519,6 +519,10 @@ export const equipmentHistory = {
     LOAN_RETURN: "Retour d'emprunt",
     INTERVENTION_REPORT: "Signalement de panne",
     INTERVENTION_CLOSE: "Clôture d'intervention",
+    INTERVENTION_PREVENTIVE_DUE: "Maintenance préventive à échéance",
+    MAINTENANCE_PLAN_CREATE: "Création d'un plan préventif",
+    MAINTENANCE_PLAN_UPDATE: "Modification d'un plan préventif",
+    MAINTENANCE_PLAN_ADVANCE: "Échéance préventive avancée",
   } as Record<string, string>,
   fallbackAction: "Événement",
   forUser: (name: string) => `Pour ${name}`,
@@ -574,6 +578,42 @@ export const maintenanceAdmin = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'action a échoué. Réessayez dans un instant.",
+} as const;
+
+// LIT-23 — plans de maintenance préventive périodique.
+export const preventivePlans = {
+  eyebrow: "Prévention",
+  title: "Plans de maintenance préventive",
+  subtitle:
+    "Planifiez une maintenance tous les N mois : une tâche apparaît dans les interventions ouvertes à l'échéance.",
+  empty: "Aucun plan préventif. Planifiez une maintenance périodique pour un matériel.",
+  create: "Planifier une maintenance",
+  createSubmit: "Créer le plan",
+  creating: "Création.",
+  cancel: "Annuler",
+  equipment: "Matériel",
+  equipmentPlaceholder: "Choisir un matériel",
+  interval: "Périodicité (mois)",
+  intervalHint: "Tous les N mois, entre 1 et 60.",
+  lastDoneAt: "Dernière maintenance (facultatif)",
+  lastDoneAtHint: "Laisser vide pour une première échéance dans N mois.",
+  lastDone: "Dernière maintenance",
+  nextDue: "Prochaine échéance",
+  everyMonths: (months: number) => (months <= 1 ? "Tous les mois" : `Tous les ${months} mois`),
+  dueNow: "À faire",
+  inactive: "Désactivée",
+  active: "Active",
+  deactivate: "Désactiver",
+  reactivate: "Réactiver",
+  created: (reference: string) => `Plan préventif créé pour ${reference}.`,
+  sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
+  network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
+  unknown: "L'action a échoué. Réessayez dans un instant.",
+  intervalInvalid: "Indiquez une périodicité entre 1 et 60 mois.",
+  interventionDescription: (months: number) =>
+    months <= 1
+      ? "Maintenance préventive planifiée (tous les mois)."
+      : `Maintenance préventive planifiée (tous les ${months} mois).`,
 } as const;
 
 export const dashboard = {
