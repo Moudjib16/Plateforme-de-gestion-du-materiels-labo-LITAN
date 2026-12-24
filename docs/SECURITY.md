@@ -39,6 +39,13 @@ remet à zéro et plusieurs instances ne partagent rien — passer sur Redis si 
 `Permissions-Policy`, `Strict-Transport-Security` ; `poweredByHeader: false`.
 Configurés dans `next.config.ts`.
 
+## Emails (LIT-25)
+
+`SMTP_USER` et `SMTP_PASSWORD` vivent uniquement dans `.env` (ou les secrets du déploiement),
+jamais dans le dépôt. Le transport refuse d'envoyer un mot de passe sans TLS : `SMTP_SECURE=true`
+est requis pour l'authentification. `NOTIFICATIONS_CRON_SECRET` protège la route de rappel
+quotidien ; sans jeton valide, seul un administrateur connecté peut la déclencher.
+
 ## Ce qui n'est pas fait ici
 
 - **DDoS volumétrique** : ça ne se règle pas dans Next.js. Sur l'intranet, mettre

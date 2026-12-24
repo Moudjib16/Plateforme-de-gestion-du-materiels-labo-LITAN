@@ -1,9 +1,11 @@
 import type { EquipmentStatus, LoanStatus, Prisma, ReturnCondition } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
+import type { MailTransport } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
 import { IN_PROGRESS_LOAN } from "@/lib/services/dashboard";
 import type { CreateLoanInput } from "@/lib/validation/loan";
+import { notifyLoanDecision } from "./notifications";
 
 /**
  * LIT-10 : demander un emprunt. La demande naît « en attente » ; le matériel ne
@@ -176,8 +178,8 @@ async function loadPendingLoan(
       requesterId: true,
       startDate: true,
       endDate: true,
-      requester: { select: { teamId: true } },
-      equipment: { select: { reference: true } },
+      requester: { select: { teamId: true, email: true, fullName: true } },
+      equipment: { select: { reference: true, designation: true } },
     },
   });
   if (!loan) throw new ApiError("NOT_FOUND", 404, "Demande d'emprunt introuvable.");
@@ -207,8 +209,12 @@ async function loadPendingLoan(
  * (deux demandes simultanées peuvent se chevaucher), sous verrou du matériel :
  * le matériel passe « emprunté » et son détenteur devient le demandeur.
  */
-export async function approveLoan(loanId: string, validatorId: ValidatorId) {
-  return prisma.$transaction(async (tx) => {
+export async function approveLoan(
+  loanId: string,
+  validatorId: ValidatorId,
+  options: { mailTransport?: MailTransport } = {},
+) {
+  const result = await prisma.$transaction(async (tx) => {
     const loan = await loadPendingLoan(tx, loanId, validatorId);
 
     await tx.$queryRaw`SELECT "id" FROM "Equipment" WHERE "id" = ${loan.equipmentId} FOR UPDATE`;
@@ -266,13 +272,32 @@ export async function approveLoan(loanId: string, validatorId: ValidatorId) {
         endDate: loan.endDate.toISOString(),
       },
     });
-    return approved;
+    return {
+      loan: approved,
+      notification: {
+        loanId: loan.id,
+        decision: "APPROVED" as const,
+        requesterEmail: loan.requester.email,
+        requesterName: loan.requester.fullName,
+        equipmentDesignation: loan.equipment.designation,
+        equipmentReference: loan.equipment.reference,
+        startDate: loan.startDate,
+        endDate: loan.endDate,
+      },
+    };
   });
+  await notifyLoanDecision(result.notification, options.mailTransport);
+  return result.loan;
 }
 
 /** LIT-11 : refuser une demande, motif obligatoire et visible par le demandeur. */
-export async function rejectLoan(loanId: string, validatorId: ValidatorId, reason: string) {
-  return prisma.$transaction(async (tx) => {
+export async function rejectLoan(
+  loanId: string,
+  validatorId: ValidatorId,
+  reason: string,
+  options: { mailTransport?: MailTransport } = {},
+) {
+  const result = await prisma.$transaction(async (tx) => {
     const loan = await loadPendingLoan(tx, loanId, validatorId);
 
     const rejected = await tx.loan.update({
@@ -297,8 +322,23 @@ export async function rejectLoan(loanId: string, validatorId: ValidatorId, reaso
         reason,
       },
     });
-    return rejected;
+    return {
+      loan: rejected,
+      notification: {
+        loanId: loan.id,
+        decision: "REJECTED" as const,
+        requesterEmail: loan.requester.email,
+        requesterName: loan.requester.fullName,
+        equipmentDesignation: loan.equipment.designation,
+        equipmentReference: loan.equipment.reference,
+        startDate: loan.startDate,
+        endDate: loan.endDate,
+        rejectReason: reason,
+      },
+    };
   });
+  await notifyLoanDecision(result.notification, options.mailTransport);
+  return result.loan;
 }
 
 /** LIT-12 : le retour expose aussi l'état saisi et la date de retour. */

@@ -118,7 +118,7 @@ Le relecteur vérifie en priorité : contrôle RBAC serveur, validation Zod, tra
 ## Secrets et configuration
 
 - `.env` n'est jamais commité ; `.env.example` documente chaque variable avec une valeur factice.
-- `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `SEED_ADMIN_PASSWORD` sont les seules variables attendues.
+- Les variables attendues sont listées dans `.env.example` : base, Auth.js, seed, SMTP et jeton du cron LIT-25.
 - Un secret qui fuit → rotation immédiate et mention dans le daily.
 
 ## Qualité
