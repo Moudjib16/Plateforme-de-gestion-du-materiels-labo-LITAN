@@ -90,10 +90,25 @@ Le workflow `release.yml` rejoue tout le pipeline, construit l'image Docker, la 
 3. Reverse proxy Nginx/Caddy : TLS, redirection HTTP→HTTPS, `limit_req`/`limit_conn` (DDoS applicatif).
 4. Vérifier `GET /api/health` puis parcours de connexion.
 
+## Sauvegarde et restauration (TECH-04)
+
+- **Automatique** : le service compose `backup` démarre avec `docker compose up -d` et écrit
+  un dump `pg_dump --format=custom` dans le volume `backup_data` (`/backups`), au démarrage
+  puis toutes les 24 h. Rétention : `BACKUP_KEEP_DAYS` (7 jours par défaut).
+- **Manuelle** : `docker compose exec backup sh /scripts/backup-db.sh`, ou en local
+  `BACKUP_DIR=./backups sh scripts/backup-db.sh` (variables `PG*` ou `POSTGRES_*`).
+- **Vérification** : `sh scripts/check-backup-restore.sh` sauvegarde, restaure dans une base
+  jetable, compare les données et vérifie le garde-fou anti-écrasement.
+- **Restauration** : `sh scripts/restore-db.sh <dump> <base-cible>` (ou dans le conteneur
+  `docker compose exec backup sh /scripts/restore-db.sh /backups/<dump> <base-cible>`).
+  Le script refuse d'écraser la base source sans `ALLOW_OVERWRITE=1` ; toujours tester la
+  restauration dans une base de test avant une remise en production.
+
 ## Retour arrière
 
 - Image précédente : `docker compose up -d` avec le tag N-1.
-- Base : restaurer le dump `pg_dump` quotidien (TECH-04), jamais de migration destructive sans sauvegarde.
+- Base : restaurer le dump quotidien du service `backup` (voir Sauvegarde et restauration),
+  jamais de migration destructive sans sauvegarde.
 - Une migration déjà appliquée ne se réécrit pas : en créer une nouvelle.
 
 ## Tableau de bord et cérémonies
