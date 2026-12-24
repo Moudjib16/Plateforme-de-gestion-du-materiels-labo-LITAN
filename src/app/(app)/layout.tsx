@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users, Wrench } from "lucide-react";
+import { ArrowLeftRight, Boxes, ClipboardList, ScrollText, Tags, Users, Wrench } from "lucide-react";
 import {
   accounts,
   app,
   components,
+  journal,
   loanValidation,
   maintenanceAdmin,
   referentials,
@@ -81,6 +82,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <Tags size={16} aria-hidden />
                 {referentials.nav}
+              </Link>
+            ) : null}
+            {can(session.user.role, "audit:read") ? (
+              <Link
+                href="/journal"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                <ScrollText size={16} aria-hidden />
+                {journal.nav}
               </Link>
             ) : null}
             {can(session.user.role, "user:manage") ? (
