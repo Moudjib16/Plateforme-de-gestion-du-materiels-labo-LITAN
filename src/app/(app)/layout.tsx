@@ -2,11 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users, Wrench } from "lucide-react";
+import { ArrowLeftRight, Boxes, ClipboardList, ScrollText, Tags, Users, Wrench } from "lucide-react";
 import {
   accounts,
   app,
   components,
+  journal,
   loanValidation,
   maintenanceAdmin,
   referentials,
@@ -29,6 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       { permission: "request:create", href: "/demandes", label: requests.nav, Icon: ClipboardList },
       { permission: "intervention:manage", href: "/maintenance", label: maintenanceAdmin.nav, Icon: Wrench },
       { permission: "equipment:write", href: "/referentiels", label: referentials.nav, Icon: Tags },
+      { permission: "audit:read", href: "/journal", label: journal.nav, Icon: ScrollText },
       { permission: "user:manage", href: "/comptes", label: accounts.nav, Icon: Users },
     ] as const
   )

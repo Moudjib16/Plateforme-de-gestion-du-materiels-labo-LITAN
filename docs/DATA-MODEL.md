@@ -168,7 +168,7 @@ model MaintenancePlan {
 **Contraintes**
 - Signalement (LIT-16) : `description` obligatoire, `type = CORRECTIVE`, `status = OPEN`, `Equipment.status = BROKEN`.
 - Clôture (LIT-17) : `status = CLOSED`, `closedAt` renseigné ; si le résultat est concluant → `Equipment.status = AVAILABLE`.
-- Plan préventif (LIT-23) : `nextDueAt` recalculé à `lastDoneAt + intervalMonths` à chaque clôture ; une intervention `PREVENTIVE OPEN` est créée à échéance (contrôle au chargement du tableau de bord, pas de cron en S4).
+- Plan préventif (LIT-23) : un seul plan actif par matériel ; `nextDueAt = lastDoneAt + intervalMonths` (ou `aujourd'hui + intervalMonths` sans historique). À échéance, une intervention `PREVENTIVE OPEN` datée de `nextDueAt` est créée une seule fois (contrôle au chargement du tableau de bord et de `/maintenance`, pas de cron en S4). La clôture d'une intervention préventive, ou son enregistrement, avance le plan actif : `lastDoneAt` puis `nextDueAt = lastDoneAt + intervalMonths` (audité dans la même transaction).
 
 ## Demandes internes
 
