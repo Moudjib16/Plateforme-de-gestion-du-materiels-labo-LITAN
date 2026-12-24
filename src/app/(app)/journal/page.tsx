@@ -10,7 +10,6 @@ export const dynamic = "force-dynamic";
 const dateFormat = new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "short",
   timeStyle: "short",
-  timeZone: "Europe/Paris",
 });
 
 function first(value: string | string[] | undefined) {
@@ -43,7 +42,15 @@ export default async function JournalPage(props: PageProps<"/journal">) {
   };
   const parsed = auditQuerySchema.safeParse(raw);
   const query = parsed.success ? parsed.data : {};
-  const invalidRange = !parsed.success;
+  const invalidMessage = parsed.success
+    ? null
+    : (parsed.error.issues[0]?.message ?? copy.invalidFilters);
+  const formKey = JSON.stringify([
+    query.userId ?? "",
+    query.action ?? "",
+    query.from ?? "",
+    query.to ?? "",
+  ]);
 
   const [result, options] = await Promise.all([
     listAuditLogs(query),
@@ -73,7 +80,7 @@ export default async function JournalPage(props: PageProps<"/journal">) {
       <p className="mt-1 text-grey">{copy.subtitle}</p>
 
       <section className="mt-6 rounded-xl border border-line bg-white p-5" aria-label={copy.filtersTitle}>
-        <form method="get" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <form key={formKey} method="get" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <div>
             <label htmlFor="journal-user" className="block text-sm font-medium text-navy">
               {copy.user}
@@ -137,9 +144,9 @@ export default async function JournalPage(props: PageProps<"/journal">) {
             </Link>
           </div>
         </form>
-        {invalidRange ? (
+        {invalidMessage ? (
           <p role="alert" className="mt-3 text-sm font-medium text-navy">
-            {"La date de début doit précéder ou égaler la date de fin."}
+            {invalidMessage}
           </p>
         ) : null}
       </section>
