@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { equipmentDetail } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 type Props = { id: string; reference: string; archived: boolean };
 
@@ -14,6 +14,7 @@ const primary =
 /** LIT-05 : archiver (DELETE) et restaurer (POST …/restore), sans rechargement complet. */
 export function DetailActions({ id, reference, archived }: Props) {
   const router = useRouter();
+  const { equipmentDetail } = useMessages();
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);

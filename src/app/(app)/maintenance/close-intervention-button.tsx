@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { controlClass, Field } from "@/components/field";
-import { maintenanceAdmin as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { closeInterventionSchema } from "@/lib/validation/maintenance-admin";
 
 type FieldName = "result" | "technician" | "cost";
@@ -19,6 +19,7 @@ export function CloseInterventionButton({
   reference: string;
 }) {
   const router = useRouter();
+  const { maintenanceAdmin: copy } = useMessages();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});

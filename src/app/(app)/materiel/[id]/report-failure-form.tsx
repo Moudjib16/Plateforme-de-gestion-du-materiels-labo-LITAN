@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { controlClass, Field } from "@/components/field";
-import { maintenance as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { reportFailureSchema } from "@/lib/validation/maintenance";
 
 type FieldName = "description" | "photoUrl";
@@ -16,6 +16,7 @@ type FieldErrors = Partial<Record<FieldName, string>>;
  */
 export function ReportFailureForm({ equipmentId }: { equipmentId: string }) {
   const router = useRouter();
+  const { maintenance: copy } = useMessages();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);

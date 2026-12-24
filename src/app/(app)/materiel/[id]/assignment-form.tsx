@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { EquipmentStatus } from "@prisma/client";
 import { controlClass, Field } from "@/components/field";
-import { equipmentAssignment as copy, equipmentDetail } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { assignEquipmentSchema } from "@/lib/validation/equipment";
 
 type Props = {
@@ -32,6 +32,7 @@ export function AssignmentForm({
   teams,
 }: Props) {
   const router = useRouter();
+  const { equipmentAssignment: copy, equipmentDetail } = useMessages();
   const [targetType, setTargetType] = useState<TargetType>(assignedTeam ? "team" : "user");
   const [userId, setUserId] = useState(currentUser?.id ?? "");
   const [teamId, setTeamId] = useState(assignedTeam?.id ?? "");
@@ -214,7 +215,9 @@ export function AssignmentForm({
                 >
                   <option value="">{copy.chooseUser}</option>
                   {currentUser && !users.some((u) => u.id === currentUser.id) ? (
-                    <option value={currentUser.id}>{currentUser.fullName} (désactivé)</option>
+                    <option value={currentUser.id}>
+                      {currentUser.fullName} {copy.disabledUserSuffix}
+                    </option>
                   ) : null}
                   {users.map((user) => (
                     <option key={user.id} value={user.id}>
@@ -243,7 +246,9 @@ export function AssignmentForm({
                 >
                   <option value="">{copy.chooseTeam}</option>
                   {assignedTeam && !teams.some((t) => t.id === assignedTeam.id) ? (
-                    <option value={assignedTeam.id}>{assignedTeam.name} (archivée)</option>
+                    <option value={assignedTeam.id}>
+                      {assignedTeam.name} {copy.archivedTeamSuffix}
+                    </option>
                   ) : null}
                   {teams.map((team) => (
                     <option key={team.id} value={team.id}>

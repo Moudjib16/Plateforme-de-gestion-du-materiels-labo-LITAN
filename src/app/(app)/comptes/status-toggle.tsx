@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
-import { accounts } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 const button =
   "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-progress disabled:opacity-60";
@@ -19,6 +19,7 @@ export function StatusToggle({
   isActive: boolean;
 }) {
   const router = useRouter();
+  const { accounts } = useMessages();
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

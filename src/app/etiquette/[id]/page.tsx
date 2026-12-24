@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ApiError } from "@/lib/errors";
-import { app, equipmentLabel } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { getEquipment } from "@/lib/services/equipment";
 import { equipmentFicheUrl, equipmentQrSvg } from "@/lib/qr";
@@ -12,6 +12,8 @@ import { PrintButton } from "./print-button";
 export default async function EquipmentLabelPage(props: PageProps<"/etiquette/[id]">) {
   const { id } = await props.params;
   const session = await auth();
+  const { messages } = await getI18n();
+  const { app, equipmentLabel } = messages;
   if (!session) redirect(`/login?callbackUrl=${encodeURIComponent(`/etiquette/${id}`)}`);
 
   if (!can(session.user.role, "equipment:qr")) {
@@ -54,7 +56,7 @@ export default async function EquipmentLabelPage(props: PageProps<"/etiquette/[i
       >
         <div
           role="img"
-          aria-label={`QR code — ${equipment.reference}`}
+          aria-label={equipmentLabel.qrAria(equipment.reference)}
           className="mx-auto h-48 w-48 [&_svg]:h-full [&_svg]:w-full print:h-40 print:w-40"
           dangerouslySetInnerHTML={{ __html: qrSvg }}
         />

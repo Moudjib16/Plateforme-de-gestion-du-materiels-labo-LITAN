@@ -4,16 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { RequestStatus } from "@prisma/client";
-import { requestTransitions as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 type Props = { requestId: string; status: RequestStatus };
-
-const SUCCESS: Partial<Record<RequestStatus, string>> = {
-  APPROVED: copy.approved,
-  REJECTED: copy.rejected,
-  IN_PROGRESS: copy.started,
-  DELIVERED: copy.delivered,
-};
 
 const primary =
   "inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
@@ -26,6 +19,13 @@ const secondary =
  */
 export function RequestTransitionActions({ requestId, status }: Props) {
   const router = useRouter();
+  const { requestTransitions: copy } = useMessages();
+  const SUCCESS: Partial<Record<RequestStatus, string>> = {
+    APPROVED: copy.approved,
+    REJECTED: copy.rejected,
+    IN_PROGRESS: copy.started,
+    DELIVERED: copy.delivered,
+  };
   const [pending, setPending] = useState<RequestStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);

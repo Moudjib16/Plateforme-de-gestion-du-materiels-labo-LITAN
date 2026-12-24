@@ -4,19 +4,20 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { controlClass } from "@/components/field";
-import { loanValidation as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 type Props = { loanId: string; reference: string; requester: string };
 
 type ApiErrorBody = { error?: { message?: string } };
 
-function errorMessage(body: unknown): string {
-  return (body as ApiErrorBody | null)?.error?.message ?? copy.unknown;
+function errorMessage(body: unknown, fallback: string): string {
+  return (body as ApiErrorBody | null)?.error?.message ?? fallback;
 }
 
 /** LIT-11 : valider ou refuser une demande, avec motif obligatoire au refus. */
 export function LoanValidationActions({ loanId, reference, requester }: Props) {
   const router = useRouter();
+  const { loanValidation: copy } = useMessages();
   const [pending, setPending] = useState<"approve" | "reject" | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -31,7 +32,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
     try {
       const response = await fetch(`/api/loans/${loanId}/approve`, { method: "POST" });
       if (!response.ok) {
-        setError(errorMessage(await response.json().catch(() => null)));
+        setError(errorMessage(await response.json().catch(() => null), copy.unknown));
         return;
       }
       setSuccess(copy.approved);
@@ -63,7 +64,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
         body: JSON.stringify({ reason: trimmed }),
       });
       if (!response.ok) {
-        setError(errorMessage(await response.json().catch(() => null)));
+        setError(errorMessage(await response.json().catch(() => null), copy.unknown));
         return;
       }
       setReason("");

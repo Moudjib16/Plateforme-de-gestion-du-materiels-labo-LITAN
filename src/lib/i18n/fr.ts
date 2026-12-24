@@ -1,6 +1,7 @@
 import type { EquipmentStatus, LoanStatus, RequestStatus, RequestType, Role } from "@prisma/client";
 
-// Textes de l'interface (docs/API-CONVENTIONS.md, « Textes et i18n »). `en.ts` viendra avec LIT-26.
+// Textes de l'interface (docs/API-CONVENTIONS.md, « Textes et i18n »).
+// `en.ts` doit satisfaire `Messages` ; le français reste la langue par défaut.
 
 export const roleLabels = {
   ADMIN: "Administrateur",
@@ -8,7 +9,7 @@ export const roleLabels = {
   MEMBER: "Membre permanent",
   ASSOCIATE: "Membre associé",
   GUEST: "Invité",
-} as const satisfies Record<Role, string>;
+} satisfies Record<Role, string>;
 
 export const equipmentStatusLabels = {
   AVAILABLE: "Disponible",
@@ -17,7 +18,7 @@ export const equipmentStatusLabels = {
   MAINTENANCE: "En maintenance",
   BROKEN: "En panne",
   ARCHIVED: "Archivé",
-} as const satisfies Record<EquipmentStatus, string>;
+} satisfies Record<EquipmentStatus, string>;
 
 export const loanStatusLabels = {
   PENDING: "En attente",
@@ -25,12 +26,12 @@ export const loanStatusLabels = {
   REJECTED: "Refusé",
   RETURNED: "Retourné",
   CANCELLED: "Annulé",
-} as const satisfies Record<LoanStatus, string>;
+} satisfies Record<LoanStatus, string>;
 
 export const requestTypeLabels = {
   NEW_EQUIPMENT: "Nouveau matériel",
   REPLENISHMENT: "Réapprovisionnement",
-} as const satisfies Record<RequestType, string>;
+} satisfies Record<RequestType, string>;
 
 export const requestStatusLabels = {
   PENDING: "En attente",
@@ -38,9 +39,12 @@ export const requestStatusLabels = {
   IN_PROGRESS: "En cours",
   DELIVERED: "Livrée",
   REJECTED: "Refusée",
-} as const satisfies Record<RequestStatus, string>;
+} satisfies Record<RequestStatus, string>;
 
 export const app = {
+  language: "Langue",
+  metadataTitle: "LİTAN — Gestion du matériel",
+  metadataDescription: "Plateforme de gestion du matériel du laboratoire LITAN (ESTIN).",
   menu: "Menu",
   mainNav: "Navigation principale",
   signOut: "Déconnexion",
@@ -50,7 +54,33 @@ export const app = {
   errorTitle: "Cette page n'a pas pu s'afficher",
   errorText: "Le serveur n'a pas répondu comme prévu. Réessayez dans un instant.",
   retry: "Réessayer",
-} as const;
+};
+
+export const login = {
+  heroEyebrow: "Plateforme interne",
+  heroTitleLine1: "Le matériel du labo,",
+  heroTitleLine2: "sans friction.",
+  heroText: "Inventaire, emprunts, maintenance et journal : un seul endroit pour l'équipe LITAN.",
+  heroFooter: "Laboratoire LİTAN · ESTIN",
+  secureAccess: "Accès sécurisé",
+  title: "Connexion",
+  subtitle: "Accédez à la gestion du matériel du laboratoire.",
+  error: "Identifiant ou mot de passe incorrect, ou compte temporairement verrouillé.",
+  username: "Identifiant",
+  usernameHint: "L'identifiant de votre compte, pas votre adresse email.",
+  usernameRequired: "Saisissez votre identifiant.",
+  password: "Mot de passe",
+  passwordRequired: "Saisissez votre mot de passe.",
+  showPassword: "Afficher le mot de passe",
+  hidePassword: "Masquer le mot de passe",
+  signingIn: "Connexion…",
+  submit: "Se connecter",
+  pending: "Connexion en cours.",
+  session: "Session",
+  inactivity: (minutes: number) => `${minutes} min d'inactivité`,
+  lockout: "Verrouillage",
+  lockoutValue: (attempts: number, minutes: number) => `${attempts} échecs → ${minutes} min`,
+};
 
 export const equipmentFields = {
   designation: "Désignation",
@@ -62,7 +92,7 @@ export const equipmentFields = {
   status: "État",
   currentUserId: "Utilisateur actuel",
   notes: "Notes",
-} as const;
+};
 
 export const catalogue = {
   eyebrow: "Inventaire",
@@ -91,7 +121,7 @@ export const catalogue = {
   next: "Suivante",
   teamHolder: (name: string) => `Équipe ${name}`,
   none: "—",
-} as const;
+};
 
 export const equipmentForm = {
   eyebrow: "Inventaire",
@@ -120,7 +150,9 @@ export const equipmentForm = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'enregistrement a échoué. Réessayez dans un instant.",
-} as const;
+  archivedSuffix: "(archivé)",
+  disabledUserSuffix: "(désactivé)",
+};
 
 export const equipmentDetail = {
   eyebrow: "Inventaire",
@@ -146,7 +178,7 @@ export const equipmentDetail = {
   teamHolder: (name: string) => `Équipe ${name}`,
   none: "—",
   noNote: "Aucune note.",
-} as const;
+};
 
 export const equipmentLabel = {
   eyebrow: "Inventaire",
@@ -156,7 +188,8 @@ export const equipmentLabel = {
   back: "Retour à la fiche",
   labelTitle: "Étiquette du matériel",
   hint: "Le QR ouvre la fiche du matériel après connexion.",
-} as const;
+  qrAria: (reference: string) => `QR code — ${reference}`,
+};
 
 export const equipmentAssignment = {
   eyebrow: "Affectation",
@@ -187,7 +220,9 @@ export const equipmentAssignment = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'affectation a échoué. Réessayez dans un instant.",
-} as const;
+  disabledUserSuffix: "(désactivé)",
+  archivedTeamSuffix: "(archivée)",
+};
 
 export const loans = {
   eyebrow: "Emprunts",
@@ -210,7 +245,7 @@ export const loans = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "La demande a échoué. Réessayez dans un instant.",
-} as const;
+};
 
 export const loanValidation = {
   filtered: "Liste filtrée depuis le tableau de bord.",
@@ -235,7 +270,19 @@ export const loanValidation = {
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'action a échoué. Réessayez dans un instant.",
   outOfTeam: "Demande d'une autre équipe",
-} as const;
+  statusLabels: {
+    PENDING: "En attente",
+    APPROVED: "Validée",
+    REJECTED: "Refusée",
+    RETURNED: "Retournée",
+    CANCELLED: "Annulée",
+  } satisfies Record<LoanStatus, string>,
+  pendingCount: (count: number) => `${count} en attente`,
+  toReturnCount: (count: number) => `${count} à retourner`,
+  requester: (name: string) => `Demandeur : ${name}`,
+  reasonShown: (text: string) => `Motif : ${text}`,
+  range: (start: string, end: string) => `Du ${start} au ${end}`,
+};
 
 export const loanReturn = {
   title: "Retours à enregistrer",
@@ -255,7 +302,7 @@ export const loanReturn = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'enregistrement du retour a échoué. Réessayez dans un instant.",
-} as const;
+};
 
 export const requests = {
   filtered: "Liste filtrée depuis le tableau de bord.",
@@ -296,7 +343,7 @@ export const requests = {
   componentLine: (name: string) => `Composant : ${name}`,
   componentOption: (name: string, type: string, quantity: number) =>
     `${name} · ${type} · stock ${quantity}`,
-} as const;
+};
 
 export const requestTransitions = {
   title: "Demandes à suivre",
@@ -318,7 +365,7 @@ export const requestTransitions = {
   unknown: "L'action a échoué. Réessayez dans un instant.",
   timeline: "Suivi de la demande",
   by: (name: string) => `par ${name}`,
-} as const;
+};
 
 export const userFields = {
   username: "Identifiant",
@@ -327,7 +374,7 @@ export const userFields = {
   password: "Mot de passe",
   role: "Rôle",
   teamId: "Équipe",
-} as const;
+};
 
 export const accounts = {
   nav: "Comptes",
@@ -372,7 +419,7 @@ export const accounts = {
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'opération a échoué. Réessayez dans un instant.",
   none: "—",
-} as const;
+};
 
 export const referentials = {
   nav: "Référentiels",
@@ -412,7 +459,7 @@ export const referentials = {
   unknown: "L'opération a échoué. Réessayez dans un instant.",
   fixErrors: "Corrigez le champ signalé.",
   none: "—",
-} as const;
+};
 
 export const components = {
   nav: "Composants",
@@ -471,7 +518,7 @@ export const components = {
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'opération a échoué. Réessayez dans un instant.",
   none: "—",
-} as const;
+};
 
 export const maintenance = {
   eyebrow: "Maintenance",
@@ -492,7 +539,7 @@ export const maintenance = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "Le signalement a échoué. Réessayez dans un instant.",
-} as const;
+};
 
 export const equipmentHistory = {
   eyebrow: "Traçabilité",
@@ -537,7 +584,7 @@ export const equipmentHistory = {
   updatedFields: (labels: string) => `Champs : ${labels}`,
   period: (start: string, end: string) => `Du ${start} au ${end}`,
   restoredTo: (statusLabel: string) => `État restauré : ${statusLabel}`,
-} as const;
+};
 
 export const maintenanceAdmin = {
   filtered: "Liste filtrée depuis le tableau de bord.",
@@ -580,7 +627,8 @@ export const maintenanceAdmin = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'action a échoué. Réessayez dans un instant.",
-} as const;
+  currency: "DA",
+};
 
 // LIT-23 — plans de maintenance préventive périodique.
 export const preventivePlans = {
@@ -616,7 +664,7 @@ export const preventivePlans = {
     months <= 1
       ? "Maintenance préventive planifiée (tous les mois)."
       : `Maintenance préventive planifiée (tous les ${months} mois).`,
-} as const;
+};
 
 export const dashboard = {
   eyebrow: "Tableau de bord",
@@ -628,7 +676,16 @@ export const dashboard = {
   lowStock: "Stocks faibles",
   openRequests: "Demandes ouvertes",
   openBreakdowns: "Pannes ouvertes",
-} as const;
+  fallbackEyebrow: "Tableau de bord",
+  fallbackTitle: "Gestion du matériel",
+  connectedAs: "Connecté en tant que",
+  modules: {
+    inventory: { title: "Inventaire", text: "Matériel, catégories, emplacements, fournisseurs." },
+    loans: { title: "Emprunts", text: "Demandes, validation, retours et affectations." },
+    maintenance: { title: "Maintenance", text: "Pannes, réparations, plans préventifs." },
+    pilotage: { title: "Pilotage", text: "Tableau de bord, journal, exports." },
+  },
+};
 
 export const exportsCopy = {
   groupLabel: "Exporter les données",
@@ -673,7 +730,7 @@ export const exportsCopy = {
   colStatus: "Statut",
   colClosedAt: "Clôture",
   colDescriptionResult: "Description / Résultat",
-} as const;
+};
 
 // LIT-25 — emails transactionnels (texte brut).
 export const emailTexts = {
@@ -688,7 +745,7 @@ export const emailTexts = {
   overdueBody: (designation: string, reference: string, dueDate: string) =>
     `Le retour du matériel « ${designation} » (${reference}) était prévu le ${dueDate}. Il est en retard : merci de le retourner dès que possible.`,
   signature: "Cordialement,\nLITAN",
-} as const;
+};
 
 export const journal = {
   nav: "Journal",
@@ -759,4 +816,40 @@ export const journal = {
     MaintenancePlan: "Plan de maintenance",
     AuditLog: "Journal",
   } as Record<string, string>,
-} as const;
+};
+
+const messages = {
+  roleLabels,
+  equipmentStatusLabels,
+  loanStatusLabels,
+  requestTypeLabels,
+  requestStatusLabels,
+  app,
+  login,
+  equipmentFields,
+  catalogue,
+  equipmentForm,
+  equipmentDetail,
+  equipmentLabel,
+  equipmentAssignment,
+  loans,
+  loanValidation,
+  loanReturn,
+  requests,
+  requestTransitions,
+  userFields,
+  accounts,
+  referentials,
+  components,
+  maintenance,
+  equipmentHistory,
+  maintenanceAdmin,
+  preventivePlans,
+  dashboard,
+  exportsCopy,
+  emailTexts,
+  journal,
+};
+
+export default messages;
+export type Messages = typeof messages;

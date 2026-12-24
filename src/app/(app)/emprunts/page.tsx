@@ -1,7 +1,7 @@
-import type { LoanStatus } from "@prisma/client";
 import Link from "next/link";
 import { auth } from "@/auth";
-import { app, loanReturn, loanValidation as copy } from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
 import { listLoansInProgress } from "@/lib/services/loans";
@@ -9,20 +9,6 @@ import { LoanValidationActions } from "./loan-validation";
 import { ReturnLoanActions } from "./return-loan";
 
 export const dynamic = "force-dynamic";
-
-const STATUS_LABELS: Record<LoanStatus, string> = {
-  PENDING: "En attente",
-  APPROVED: "Validée",
-  REJECTED: "Refusée",
-  RETURNED: "Retournée",
-  CANCELLED: "Annulée",
-};
-
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
-
-function range(start: Date, end: Date) {
-  return `Du ${dateFormat.format(start)} au ${dateFormat.format(end)}`;
-}
 
 const badgeAttention =
   "inline-flex rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-navy";
@@ -32,6 +18,11 @@ const badgeNeutral = "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs fo
 /** LIT-11 : file de validation des demandes d'emprunt. */
 export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
   const session = await auth();
+  const { locale, messages } = await getI18n();
+  const { app, loanReturn, loanValidation: copy } = messages;
+  const dateFormat = new Intl.DateTimeFormat(intlLocales[locale], { dateStyle: "short" });
+  const range = (start: Date, end: Date) =>
+    copy.range(dateFormat.format(start), dateFormat.format(end));
   const { statut } = await props.searchParams;
   const active = typeof statut === "string" ? statut : undefined;
 
@@ -93,7 +84,7 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
           <h2 id="pending-title" className="text-lg font-semibold text-navy">
             {copy.pendingTitle}
           </h2>
-          <span className={badgeNeutral}>{pending.length} en attente</span>
+          <span className={badgeNeutral}>{copy.pendingCount(pending.length)}</span>
         </div>
 
         {pending.length === 0 ? (
@@ -110,12 +101,12 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium text-navy">{loan.equipment.designation}</h3>
-                    <span className={badgeAttention}>{STATUS_LABELS[loan.status]}</span>
+                    <span className={badgeAttention}>{copy.statusLabels[loan.status]}</span>
                   </div>
                   <p className="text-xs text-grey">
                     {loan.equipment.reference} · {range(loan.startDate, loan.endDate)}
                   </p>
-                  <p className="text-sm text-grey">Demandeur : {loan.requester.fullName}</p>
+                  <p className="text-sm text-grey">{copy.requester(loan.requester.fullName)}</p>
                 </div>
                 <div className="shrink-0 sm:pl-4">
                   <LoanValidationActions
@@ -137,7 +128,7 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
           <h2 id="returns-title" className="text-lg font-semibold text-navy">
             {loanReturn.title}
           </h2>
-          <span className={badgeNeutral}>{approved.length} à retourner</span>
+          <span className={badgeNeutral}>{copy.toReturnCount(approved.length)}</span>
         </div>
         <p className="mb-3 text-sm text-grey">{loanReturn.subtitle}</p>
 
@@ -157,7 +148,7 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
                   <p className="text-xs text-grey">
                     {loan.equipment.reference} · {range(loan.startDate, loan.endDate)}
                   </p>
-                  <p className="text-sm text-grey">Demandeur : {loan.requester.fullName}</p>
+                  <p className="text-sm text-grey">{copy.requester(loan.requester.fullName)}</p>
                 </div>
                 <div className="shrink-0 sm:pl-4">
                   <ReturnLoanActions
@@ -193,14 +184,14 @@ export default async function EmpruntsPage(props: PageProps<"/emprunts">) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium text-navy">{loan.equipment.designation}</h3>
                     <span className={loan.status === "APPROVED" ? badgePositive : badgeNeutral}>
-                      {STATUS_LABELS[loan.status]}
+                      {copy.statusLabels[loan.status]}
                     </span>
                   </div>
                   <p className="text-xs text-grey">
                     {loan.requester.fullName} · {range(loan.startDate, loan.endDate)}
                   </p>
                   {loan.rejectReason ? (
-                    <p className="mt-1 text-sm text-navy">Motif : {loan.rejectReason}</p>
+                    <p className="mt-1 text-sm text-navy">{copy.reasonShown(loan.rejectReason)}</p>
                   ) : null}
                   {loan.status === "RETURNED" && loan.returnCondition ? (
                     <p className="mt-1 text-sm text-navy">

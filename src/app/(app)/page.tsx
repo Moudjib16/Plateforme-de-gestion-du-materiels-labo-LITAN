@@ -1,21 +1,9 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { dashboard as t, equipmentStatusLabels, roleLabels } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { dashboardCounts } from "@/lib/services/dashboard";
 import { ensureDuePreventiveInterventions } from "@/lib/services/maintenance-plans";
-
-const modules = [
-  {
-    title: "Inventaire",
-    text: "Matériel, catégories, emplacements, fournisseurs.",
-    sprint: "S1",
-    href: "/catalogue",
-  },
-  { title: "Emprunts", text: "Demandes, validation, retours et affectations.", sprint: "S2" },
-  { title: "Maintenance", text: "Pannes, réparations, plans préventifs.", sprint: "S3" },
-  { title: "Pilotage", text: "Tableau de bord, journal, exports.", sprint: "S4" },
-];
 
 const card =
   "rounded-xl border border-line bg-white p-5 transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
@@ -25,6 +13,14 @@ export default async function Home() {
   // Session garantie par le layout (app).
   const session = await auth();
   const user = session?.user;
+  const { messages } = await getI18n();
+  const { dashboard: t, equipmentStatusLabels, roleLabels } = messages;
+  const modules: { title: string; text: string; sprint: string; href?: string }[] = [
+    { ...t.modules.inventory, sprint: "S1", href: "/catalogue" },
+    { ...t.modules.loans, sprint: "S2" },
+    { ...t.modules.maintenance, sprint: "S3" },
+    { ...t.modules.pilotage, sprint: "S4" },
+  ];
 
   if (can(user?.role, "dashboard:read")) {
     // LIT-23 : une échéance préventive devient une tâche au chargement du tableau de bord.
@@ -81,11 +77,11 @@ export default async function Home() {
   return (
     <>
       <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
-        Tableau de bord
+        {t.fallbackEyebrow}
       </p>
-      <h1 className="mt-1 text-3xl font-semibold text-navy">Gestion du matériel</h1>
+      <h1 className="mt-1 text-3xl font-semibold text-navy">{t.fallbackTitle}</h1>
       <p className="mt-2 text-grey">
-        Connecté en tant que <strong className="text-navy">{user?.name}</strong>{" "}
+        {t.connectedAs} <strong className="text-navy">{user?.name}</strong>{" "}
         {user ? (
           <span className="rounded bg-surface px-2 py-0.5 text-xs font-medium text-grey">
             {roleLabels[user.role]}

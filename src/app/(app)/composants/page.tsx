@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { ExportActions } from "@/components/export-actions";
-import { app, components as t } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { listComponents } from "@/lib/services/components";
 import { listReferentials } from "@/lib/services/referentials";
@@ -10,6 +10,8 @@ import { ComponentManager } from "./component-manager";
 /** LIT-08 : l'inventaire des composants. Lecture pour l'équipe, écriture pour l'administrateur. */
 export default async function ComponentsPage(props: PageProps<"/composants">) {
   const session = await auth();
+  const { messages } = await getI18n();
+  const { app, components: t } = messages;
   const { faible } = await props.searchParams;
   const onlyLow = faible === "1";
 

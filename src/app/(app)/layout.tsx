@@ -3,17 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { ArrowLeftRight, Boxes, ClipboardList, ScrollText, Tags, Users, Wrench } from "lucide-react";
-import {
-  accounts,
-  app,
-  components,
-  journal,
-  loanValidation,
-  maintenanceAdmin,
-  referentials,
-  requests,
-  roleLabels,
-} from "@/lib/i18n/fr";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { MobileMenu } from "./mobile-menu";
 
@@ -22,6 +13,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await auth();
   if (!session) redirect("/login");
 
+  const { messages } = await getI18n();
+  const {
+    accounts,
+    app,
+    components,
+    journal,
+    loanValidation,
+    maintenanceAdmin,
+    referentials,
+    requests,
+    roleLabels,
+  } = messages;
   const { role, name } = session.user;
   const links = (
     [
@@ -95,7 +98,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 <span className="mr-2 break-words">{name}</span>
                 {roleBadge}
               </p>
-              {signOutForm}
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher />
+                {signOutForm}
+              </div>
             </div>
           </MobileMenu>
 
@@ -107,6 +113,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             ) : null}
             <span className="max-w-48 truncate text-sm text-grey">{name}</span>
             {roleBadge}
+            <LanguageSwitcher />
             {signOutForm}
           </div>
         </div>

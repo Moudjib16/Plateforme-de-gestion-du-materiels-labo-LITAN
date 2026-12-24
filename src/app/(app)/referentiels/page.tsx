@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { app, referentials } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { listReferentials } from "@/lib/services/referentials";
 import { ReferentialManager } from "./referential-manager";
@@ -7,6 +7,8 @@ import { ReferentialManager } from "./referential-manager";
 /** LIT-06 : les listes du formulaire matériel, réservées à l'administrateur. */
 export default async function ReferentialsPage() {
   const session = await auth();
+  const { messages } = await getI18n();
+  const { app, referentials } = messages;
 
   // Confort d'affichage : la seule vérité est le 403 des routes /api/categories, etc.
   if (!can(session?.user.role, "equipment:write")) {

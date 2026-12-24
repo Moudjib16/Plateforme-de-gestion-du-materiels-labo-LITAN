@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import {
-  app,
-  requestStatusLabels,
-  requests as copy,
-  requestTransitions as followUp,
-  requestTypeLabels,
-} from "@/lib/i18n/fr";
+import type { RequestStatus } from "@prisma/client";
+import { getI18n } from "@/lib/i18n/server";
+import { intlLocales } from "@/lib/i18n/config";
 import { can } from "@/lib/rbac";
 import {
   getRequestFormOptions,
@@ -19,8 +15,6 @@ import { RequestForm } from "./request-form";
 import { RequestTimeline } from "./request-timeline";
 import { RequestTransitionActions } from "./request-transition";
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
-
 const statusBadge = {
   highlight: "inline-flex rounded-full bg-orange/10 px-2 py-0.5 text-xs font-medium text-navy",
   positive: "inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-navy",
@@ -30,7 +24,7 @@ const statusBadge = {
 const typeBadge =
   "inline-flex rounded-full border border-line px-2 py-0.5 text-xs font-medium text-grey";
 
-function badgeFor(status: keyof typeof requestStatusLabels) {
+function badgeFor(status: RequestStatus) {
   if (status === "PENDING" || status === "IN_PROGRESS") return statusBadge.highlight;
   if (status === "REJECTED") return statusBadge.neutral;
   return statusBadge.positive;
@@ -39,6 +33,15 @@ function badgeFor(status: keyof typeof requestStatusLabels) {
 /** LIT-18/LIT-19 : déclarer un besoin, suivre ses demandes, faire avancer celles de son périmètre. */
 export default async function RequestsPage(props: PageProps<"/demandes">) {
   const session = await auth();
+  const { locale, messages } = await getI18n();
+  const {
+    app,
+    requestStatusLabels,
+    requests: copy,
+    requestTransitions: followUp,
+    requestTypeLabels,
+  } = messages;
+  const dateFormat = new Intl.DateTimeFormat(intlLocales[locale], { dateStyle: "short" });
   const { ouvertes } = await props.searchParams;
   const onlyOpen = ouvertes === "1";
 

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { controlClass, Field } from "@/components/field";
-import { loans as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { createLoanSchema } from "@/lib/validation/loan";
 
 type FieldName = "startDate" | "endDate";
@@ -19,6 +19,7 @@ type Props = { equipmentId: string; reference: string };
  */
 export function LoanForm({ equipmentId, reference }: Props) {
   const router = useRouter();
+  const { loans: copy } = useMessages();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);

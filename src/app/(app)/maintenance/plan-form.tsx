@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { controlClass, Field } from "@/components/field";
-import { preventivePlans as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { createMaintenancePlanSchema } from "@/lib/validation/maintenance-plan";
 
 type EquipmentOption = { id: string; reference: string; designation: string };
@@ -14,6 +14,7 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 /** LIT-23 : planifier une maintenance préventive périodique pour un matériel. */
 export function PlanForm({ equipment }: { equipment: EquipmentOption[] }) {
   const router = useRouter();
+  const { preventivePlans: copy } = useMessages();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});

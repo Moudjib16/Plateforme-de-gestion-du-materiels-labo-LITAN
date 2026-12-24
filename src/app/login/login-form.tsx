@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { AUTH_POLICY } from "@/lib/auth-policy";
+import { useMessages } from "@/lib/i18n/client";
 
 type Props = {
   action: (formData: FormData) => Promise<void>;
@@ -16,6 +17,7 @@ const field =
 
 function SubmitButton() {
   const { pending } = useFormStatus();
+  const { login: copy } = useMessages();
   return (
     <>
       <button
@@ -27,11 +29,11 @@ function SubmitButton() {
         {pending ? (
           <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
         ) : null}
-        {pending ? "Connexion…" : "Se connecter"}
+        {pending ? copy.signingIn : copy.submit}
       </button>
       {pending ? (
         <p role="status" className="sr-only">
-          Connexion en cours.
+          {copy.pending}
         </p>
       ) : null}
     </>
@@ -39,6 +41,7 @@ function SubmitButton() {
 }
 
 export function LoginForm({ action, error }: Props) {
+  const { login: copy } = useMessages();
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
   const usernameRef = useRef<HTMLInputElement>(null);
@@ -49,8 +52,8 @@ export function LoginForm({ action, error }: Props) {
     const username = String(data.get("username") ?? "").trim();
     const password = String(data.get("password") ?? "");
     const next = {
-      username: username ? undefined : "Saisissez votre identifiant.",
-      password: password ? undefined : "Saisissez votre mot de passe.",
+      username: username ? undefined : copy.usernameRequired,
+      password: password ? undefined : copy.passwordRequired,
     };
     setFieldErrors(next);
 
@@ -72,12 +75,10 @@ export function LoginForm({ action, error }: Props) {
     <form action={action} onSubmit={handleSubmit} noValidate className="space-y-6">
       <div>
         <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
-          Accès sécurisé
+          {copy.secureAccess}
         </p>
-        <h1 className="mt-2 text-2xl font-semibold text-navy">Connexion</h1>
-        <p className="mt-2 text-base text-grey">
-          Accédez à la gestion du matériel du laboratoire.
-        </p>
+        <h1 className="mt-2 text-2xl font-semibold text-navy">{copy.title}</h1>
+        <p className="mt-2 text-base text-grey">{copy.subtitle}</p>
       </div>
 
       {error ? (
@@ -86,17 +87,17 @@ export function LoginForm({ action, error }: Props) {
           role="alert"
           className="rounded-md border-l-4 border-orange bg-orange/10 p-4 text-base text-navy"
         >
-          Identifiant ou mot de passe incorrect, ou compte temporairement verrouillé.
+          {copy.error}
         </p>
       ) : null}
 
       <div className="space-y-4">
         <div>
           <label htmlFor="username" className="block text-base font-medium text-navy">
-            Identifiant
+            {copy.username}
           </label>
           <p id="username-hint" className="mt-1 text-xs text-grey">
-            L&apos;identifiant de votre compte, pas votre adresse email.
+            {copy.usernameHint}
           </p>
           <input
             ref={usernameRef}
@@ -119,7 +120,7 @@ export function LoginForm({ action, error }: Props) {
 
         <div>
           <label htmlFor="password" className="block text-base font-medium text-navy">
-            Mot de passe
+            {copy.password}
           </label>
           <div className="relative">
             <input
@@ -137,7 +138,7 @@ export function LoginForm({ action, error }: Props) {
               onClick={() => setShowPassword((value) => !value)}
               aria-pressed={showPassword}
               aria-controls="password"
-              aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+              aria-label={showPassword ? copy.hidePassword : copy.showPassword}
               className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-grey hover:text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-inset"
             >
               {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
@@ -155,14 +156,12 @@ export function LoginForm({ action, error }: Props) {
 
       <dl className="grid grid-cols-2 gap-2 border-t border-line pt-4 text-xs text-grey">
         <div>
-          <dt className="font-medium text-navy">Session</dt>
-          <dd>{AUTH_POLICY.sessionMinutes} min d&apos;inactivité</dd>
+          <dt className="font-medium text-navy">{copy.session}</dt>
+          <dd>{copy.inactivity(AUTH_POLICY.sessionMinutes)}</dd>
         </div>
         <div>
-          <dt className="font-medium text-navy">Verrouillage</dt>
-          <dd>
-            {AUTH_POLICY.maxAttempts} échecs → {AUTH_POLICY.lockMinutes} min
-          </dd>
+          <dt className="font-medium text-navy">{copy.lockout}</dt>
+          <dd>{copy.lockoutValue(AUTH_POLICY.maxAttempts, AUTH_POLICY.lockMinutes)}</dd>
         </div>
       </dl>
     </form>

@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { preventivePlans as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 /** LIT-23 : désactiver ou réactiver un plan préventif. */
 export function PlanToggle({ planId, isActive }: { planId: string; isActive: boolean }) {
   const router = useRouter();
+  const { preventivePlans: copy } = useMessages();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

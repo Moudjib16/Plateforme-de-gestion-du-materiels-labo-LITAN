@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { referentials } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 export type ReferentialItem = {
   id: string;
@@ -22,6 +22,7 @@ const primary =
 /** LIT-06 : ajouter, archiver, restaurer, supprimer — la suppression d'une entrée utilisée est refusée par l'API. */
 export function ReferentialManager({ segment, label, rows }: Props) {
   const router = useRouter();
+  const { referentials } = useMessages();
   const [name, setName] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
