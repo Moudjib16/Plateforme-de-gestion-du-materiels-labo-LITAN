@@ -1,0 +1,50 @@
+# TECH-05 — déploiement intranet avec accès HTTPS.
+# S'utilise par-dessus docker-compose.yml :
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Prérequis : Docker Compose >= 2.24 (syntaxes !reset / !override).
+# Seul le proxy Caddy publie 80 et 443 ; l'application et la base ne sont plus
+# joignables depuis le réseau (la base reste sur 127.0.0.1 pour les sauvegardes).
+
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  app:
+    ports: !reset []
+    environment:
+      AUTH_URL: https://${LITAN_DOMAIN:-litan.local}
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      LITAN_DOMAIN: ${LITAN_DOMAIN:-litan.local}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Outil ponctuel : `docker compose ... run --rm migrate` applique les migrations.
+  migrate:
+    build:
+      context: .
+      target: build
+    profiles: ["tools"]
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-litan}:${POSTGRES_PASSWORD:-litan}@db:5432/${POSTGRES_DB:-litan}?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

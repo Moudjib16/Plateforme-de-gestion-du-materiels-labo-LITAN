@@ -97,10 +97,10 @@ Un administrateur connecté peut aussi déclencher la route manuellement. Le jet
 
 ## Déploiement intranet (TECH-05)
 
-1. `docker compose pull` puis `docker compose up -d`.
-2. Migrations appliquées explicitement (`npx prisma migrate deploy`), pas au démarrage du conteneur.
-3. Reverse proxy Nginx/Caddy : TLS, redirection HTTP→HTTPS, `limit_req`/`limit_conn` (DDoS applicatif).
-4. Vérifier `GET /api/health` puis parcours de connexion.
+Procédure complète, certificat interne et dépannage : [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+En résumé : `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`,
+migrations via `run --rm migrate`, Caddy en façade TLS (`tls internal`) et seul 80/443 exposé.
 
 ## Sauvegarde et restauration (TECH-04)
 
