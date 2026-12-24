@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { ExportActions } from "@/components/export-actions";
-import { app, maintenanceAdmin as copy } from "@/lib/i18n/fr";
+import { app, maintenanceAdmin as copy, preventivePlans as plansCopy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
+import {
+  ensureDuePreventiveInterventions,
+  listMaintenancePlans,
+} from "@/lib/services/maintenance-plans";
 import { listInterventions } from "@/lib/services/maintenance-admin";
 import { CloseInterventionButton } from "./close-intervention-button";
+import { PlanForm } from "./plan-form";
+import { PlanToggle } from "./plan-toggle";
 import { RecordInterventionForm } from "./record-intervention-form";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +43,11 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
     );
   }
 
-  const [open, closed, equipment] = await Promise.all([
+  // LIT-23 : les plans arrivés à échéance créent leur tâche avant l'affichage.
+  await ensureDuePreventiveInterventions();
+  const now = new Date();
+
+  const [open, closed, equipment, plans] = await Promise.all([
     listInterventions(onlyOpen ? "OPEN_BREAKDOWNS" : "OPEN"),
     listInterventions("CLOSED"),
     prisma.equipment.findMany({
@@ -45,6 +55,7 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
       orderBy: { designation: "asc" },
       select: { id: true, reference: true, designation: true },
     }),
+    listMaintenancePlans(),
   ]);
 
   const canExport = can(session?.user.role, "export:read");
@@ -114,6 +125,66 @@ export default async function MaintenancePage(props: PageProps<"/maintenance">) 
           </div>
         )}
       </section>
+
+{(!onlyOpen) ? (
+      <section aria-labelledby="plans-title" className="mt-8">
+        <p className="text-xs font-medium uppercase tracking-wide text-grey">
+          {plansCopy.eyebrow}
+        </p>
+        <h2 id="plans-title" className="mt-1 text-lg font-semibold text-navy">
+          {plansCopy.title}
+        </h2>
+        <p className="mb-3 mt-1 text-sm text-grey">{plansCopy.subtitle}</p>
+        <div className="rounded-xl border border-line bg-white p-5">
+          <PlanForm equipment={equipment} />
+          {plans.length === 0 ? (
+            <p className="mt-4 text-sm text-grey">{plansCopy.empty}</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-line border-t border-line">
+              {plans.map((plan) => {
+                const due = plan.isActive && plan.nextDueAt <= now;
+                return (
+                  <li
+                    key={plan.id}
+                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium text-navy">
+                          {plan.equipment.reference} · {plan.equipment.designation}
+                        </p>
+                        <span className="inline-flex rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-medium text-grey">
+                          {plansCopy.everyMonths(plan.intervalMonths)}
+                        </span>
+                        {due ? (
+                          <span className="inline-flex rounded-full bg-orange px-2 py-0.5 text-xs font-medium text-navy">
+                            {plansCopy.dueNow}
+                          </span>
+                        ) : null}
+                        {!plan.isActive ? (
+                          <span className="inline-flex rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-grey">
+                            {plansCopy.inactive}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-xs text-grey">
+                        {plansCopy.nextDue} :{" "}
+                        <time dateTime={plan.nextDueAt.toISOString()}>
+                          {formatDate(plan.nextDueAt)}
+                        </time>{" "}
+                        · {plansCopy.lastDone} :{" "}
+                        {plan.lastDoneAt ? formatDate(plan.lastDoneAt) : "—"}
+                      </p>
+                    </div>
+                    <PlanToggle planId={plan.id} isActive={plan.isActive} />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+) : null}
 
 {(!onlyOpen) ? (
       <section aria-labelledby="record-title" className="mt-8">

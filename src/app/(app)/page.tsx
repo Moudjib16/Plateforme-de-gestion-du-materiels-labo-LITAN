@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { dashboard as t, equipmentStatusLabels, roleLabels } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 import { dashboardCounts } from "@/lib/services/dashboard";
+import { ensureDuePreventiveInterventions } from "@/lib/services/maintenance-plans";
 
 const modules = [
   {
@@ -26,6 +27,8 @@ export default async function Home() {
   const user = session?.user;
 
   if (can(user?.role, "dashboard:read")) {
+    // LIT-23 : une échéance préventive devient une tâche au chargement du tableau de bord.
+    await ensureDuePreventiveInterventions();
     const counts = await dashboardCounts();
     const activity = [
       { counter: counts.loansInProgress, label: t.loansInProgress },
