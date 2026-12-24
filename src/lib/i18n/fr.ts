@@ -211,6 +211,8 @@ export const loans = {
 } as const;
 
 export const loanValidation = {
+  filtered: "Liste filtrée depuis le tableau de bord.",
+  filterAll: "Voir toute la liste",
   nav: "Emprunts",
   eyebrow: "Emprunts",
   title: "Validation des emprunts",
@@ -254,6 +256,8 @@ export const loanReturn = {
 } as const;
 
 export const requests = {
+  filtered: "Liste filtrée depuis le tableau de bord.",
+  filterAll: "Voir toute la liste",
   nav: "Demandes",
   eyebrow: "Demandes internes",
   title: "Mes demandes",
@@ -410,6 +414,8 @@ export const referentials = {
 
 export const components = {
   nav: "Composants",
+  filtered: "Liste filtrée depuis le tableau de bord.",
+  filterAll: "Voir toute la liste",
   eyebrow: "Inventaire",
   title: "Composants",
   subtitle:
@@ -528,6 +534,8 @@ export const equipmentHistory = {
 } as const;
 
 export const maintenanceAdmin = {
+  filtered: "Liste filtrée depuis le tableau de bord.",
+  filterAll: "Voir toute la liste",
   nav: "Maintenance",
   eyebrow: "Maintenance",
   title: "Réparations et maintenances",
@@ -566,4 +574,16 @@ export const maintenanceAdmin = {
   sessionExpired: "Session expirée. Reconnectez-vous puis recommencez.",
   network: "Connexion au serveur impossible. Vérifiez le réseau et réessayez.",
   unknown: "L'action a échoué. Réessayez dans un instant.",
+} as const;
+
+export const dashboard = {
+  eyebrow: "Tableau de bord",
+  title: "Pilotage du laboratoire",
+  subtitle: "Chaque compteur ouvre la liste filtrée correspondante.",
+  equipmentTitle: "Matériel par état",
+  activityTitle: "Activité",
+  loansInProgress: "Emprunts en cours",
+  lowStock: "Stocks faibles",
+  openRequests: "Demandes ouvertes",
+  openBreakdowns: "Pannes ouvertes",
 } as const;

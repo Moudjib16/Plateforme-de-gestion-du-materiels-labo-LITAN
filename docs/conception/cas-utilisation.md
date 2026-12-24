@@ -101,7 +101,7 @@ flowchart LR
 | LIT-19 | Suivre les demandes | Admin (validation) ; Admin, Lead (avancement) | `request:validate` / `request:transition` — écart : LIT-19 confie la validation au responsable d'équipe (DOC-02, décision 6) |
 | LIT-20 | Étiquette QR | Administrateur (impression) ; tous (scan) | `equipment:write` / `equipment:read` |
 | LIT-21 | Consulter le journal | Administrateur | `audit:read` |
-| LIT-22 | Tableau de bord | Administrateur | Écart (`dashboard:read`) |
+| LIT-22 | Tableau de bord | Administrateur | `dashboard:read` |
 | LIT-23 | Maintenance préventive | Administrateur | `intervention:manage` |
 | LIT-24 | Exports Excel/PDF | Administrateur | Écart (`export:read`) |
 | LIT-25 | Notifications | Admin, Lead, Member, Associé | Système |

@@ -1,6 +1,7 @@
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { OPEN_BREAKDOWNS_WHERE } from "@/lib/services/dashboard";
 import type {
   CloseInterventionInput,
   RecordInterventionInput,
@@ -23,12 +24,22 @@ export const INTERVENTION_LIST = {
   reportedBy: { select: { fullName: true } },
 } as const;
 
-/** LIT-17 : liste des interventions, ouvertes ou clôturées. */
-export function listInterventions(status?: "OPEN" | "CLOSED") {
+const INTERVENTION_FILTERS = {
+  OPEN: { status: "OPEN" },
+  OPEN_BREAKDOWNS: OPEN_BREAKDOWNS_WHERE,
+  CLOSED: { status: "CLOSED" },
+} as const;
+
+/**
+ * LIT-17 : liste des interventions. `OPEN_BREAKDOWNS` est la liste qu'ouvre le
+ * compteur « Pannes ouvertes » (LIT-22) : les préventives en sont exclues.
+ * Seul l'historique est limité : tronquer les ouvertes en cacherait à clôturer.
+ */
+export function listInterventions(filter: keyof typeof INTERVENTION_FILTERS) {
   return prisma.intervention.findMany({
-    where: status ? { status } : {},
-    orderBy: status === "CLOSED" ? { closedAt: "desc" } : { date: "asc" },
-    take: 50,
+    where: INTERVENTION_FILTERS[filter],
+    orderBy: filter === "CLOSED" ? { closedAt: "desc" } : { date: "asc" },
+    take: filter === "CLOSED" ? 50 : undefined,
     select: INTERVENTION_LIST,
   });
 }

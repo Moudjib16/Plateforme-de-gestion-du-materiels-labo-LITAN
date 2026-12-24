@@ -2,6 +2,7 @@ import type { Prisma, RequestStatus } from "@prisma/client";
 import { audit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
+import { OPEN_REQUESTS_WHERE } from "@/lib/services/dashboard";
 import { canTransitionRequest, type CreateRequestInput } from "@/lib/validation/request";
 
 /**
@@ -126,8 +127,6 @@ export function readRequestHistory(value: Prisma.JsonValue): RequestHistoryEntry
   return entries;
 }
 
-const ACTIVE_REQUEST_STATUSES: readonly RequestStatus[] = ["PENDING", "APPROVED", "IN_PROGRESS"];
-
 /** Noms des auteurs d'étapes, pour afficher le suivi côté demandeur et responsable. */
 export async function listActorNames(ids: string[]) {
   const unique = [...new Set(ids)];
@@ -157,7 +156,7 @@ export async function listRequestsToAdvance(actorId: string) {
     actor.role === "TEAM_LEAD" ? { requester: { teamId: actor.teamId ?? "" } } : {};
 
   return prisma.request.findMany({
-    where: { status: { in: [...ACTIVE_REQUEST_STATUSES] }, ...teamScope },
+    where: { ...OPEN_REQUESTS_WHERE, ...teamScope },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: {
       ...MY_REQUESTS_SELECT,

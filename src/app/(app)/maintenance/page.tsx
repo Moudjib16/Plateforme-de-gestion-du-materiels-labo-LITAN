@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/auth";
 import { app, maintenanceAdmin as copy } from "@/lib/i18n/fr";
 import { prisma } from "@/lib/prisma";
@@ -21,8 +22,10 @@ function formatCost(value: unknown) {
 }
 
 /** LIT-17 : réparations et maintenances préventives (administrateur). */
-export default async function MaintenancePage() {
+export default async function MaintenancePage(props: PageProps<"/maintenance">) {
   const session = await auth();
+  const { statut } = await props.searchParams;
+  const onlyOpen = statut === "ouvertes";
 
   if (!can(session?.user.role, "intervention:manage")) {
     return (
@@ -34,7 +37,7 @@ export default async function MaintenancePage() {
   }
 
   const [open, closed, equipment] = await Promise.all([
-    listInterventions("OPEN"),
+    listInterventions(onlyOpen ? "OPEN_BREAKDOWNS" : "OPEN"),
     listInterventions("CLOSED"),
     prisma.equipment.findMany({
       where: { isArchived: false },
@@ -50,6 +53,12 @@ export default async function MaintenancePage() {
       </p>
       <h1 className="mt-1 text-3xl font-semibold text-navy">{copy.title}</h1>
       <p className="mt-1 text-grey">{copy.subtitle}</p>
+
+      {onlyOpen ? (
+        <p role="status" className="mt-3 text-sm text-grey">
+          {copy.filtered} <Link href="/maintenance" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">{copy.filterAll}</Link>
+        </p>
+      ) : null}
 
       <section aria-labelledby="open-title" className="mt-8">
         <h2 id="open-title" className="mb-3 text-lg font-semibold text-navy">
@@ -93,6 +102,7 @@ export default async function MaintenancePage() {
         )}
       </section>
 
+{(!onlyOpen) ? (
       <section aria-labelledby="record-title" className="mt-8">
         <h2 id="record-title" className="mb-3 text-lg font-semibold text-navy">
           {copy.record}
@@ -101,7 +111,9 @@ export default async function MaintenancePage() {
           <RecordInterventionForm equipment={equipment} />
         </div>
       </section>
+) : null}
 
+{(!onlyOpen) ? (
       <section aria-labelledby="closed-title" className="mt-8">
         <h2 id="closed-title" className="mb-3 text-lg font-semibold text-navy">
           {copy.closedTitle}
@@ -137,6 +149,7 @@ export default async function MaintenancePage() {
           </div>
         )}
       </section>
+) : null}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth } from "@/auth";
 import { app, components as t } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
@@ -6,8 +7,10 @@ import { listReferentials } from "@/lib/services/referentials";
 import { ComponentManager } from "./component-manager";
 
 /** LIT-08 : l'inventaire des composants. Lecture pour l'équipe, écriture pour l'administrateur. */
-export default async function ComponentsPage() {
+export default async function ComponentsPage(props: PageProps<"/composants">) {
   const session = await auth();
+  const { faible } = await props.searchParams;
+  const onlyLow = faible === "1";
 
   if (!can(session?.user.role, "stock:read")) {
     return (
@@ -24,6 +27,7 @@ export default async function ComponentsPage() {
   ]);
 
   const lowStock = rows.filter((row) => row.isLowStock);
+  const shown = onlyLow ? lowStock : rows;
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -33,7 +37,15 @@ export default async function ComponentsPage() {
         </p>
         <h1 className="mt-1 text-3xl font-semibold text-navy">{t.title}</h1>
         <p className="mt-1 text-grey">{t.subtitle}</p>
-        <p className="mt-2 text-sm text-grey">{t.count(rows.length)}</p>
+        <p className="mt-2 text-sm text-grey">{t.count(shown.length)}</p>
+        {onlyLow ? (
+          <p role="status" className="mt-2 text-sm text-grey">
+            {t.filtered}{" "}
+            <Link href="/composants" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">
+              {t.filterAll}
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       {lowStock.length > 0 ? (
@@ -55,7 +67,7 @@ export default async function ComponentsPage() {
       ) : null}
 
       <ComponentManager
-        rows={rows}
+        rows={shown}
         locations={locations
           .filter((location) => !location.isArchived)
           .map((location) => ({ id: location.id, name: location.name }))}

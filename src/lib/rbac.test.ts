@@ -47,6 +47,14 @@ describe("rbac", () => {
     expect(can("GUEST", "equipment:qr")).toBe(false);
   });
 
+  it("seul l'administrateur consulte le tableau de bord", () => {
+    expect(can("ADMIN", "dashboard:read")).toBe(true);
+    expect(can("TEAM_LEAD", "dashboard:read")).toBe(false);
+    expect(can("MEMBER", "dashboard:read")).toBe(false);
+    expect(can("ASSOCIATE", "dashboard:read")).toBe(false);
+    expect(can("GUEST", "dashboard:read")).toBe(false);
+  });
+
   it("un rôle absent est refusé partout", () => {
     for (const permission of Object.keys(PERMISSIONS)) {
       expect(can(undefined, permission as keyof typeof PERMISSIONS)).toBe(false);
