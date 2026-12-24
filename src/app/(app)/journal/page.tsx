@@ -199,7 +199,7 @@ export default async function JournalPage(props: PageProps<"/journal">) {
             {result.page > 1 ? (
               <Link
                 href={hrefFor(result.page - 1)}
-                className="inline-flex h-9 items-center rounded-md border border-line bg-white px-3 text-sm font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {copy.previous}
               </Link>
@@ -207,7 +207,7 @@ export default async function JournalPage(props: PageProps<"/journal">) {
             {result.page < totalPages ? (
               <Link
                 href={hrefFor(result.page + 1)}
-                className="inline-flex h-9 items-center rounded-md border border-line bg-white px-3 text-sm font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {copy.next}
               </Link>
