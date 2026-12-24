@@ -39,5 +39,35 @@ services:
       db:
         condition: service_healthy
 
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-litan}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-litan}
+      PGDATABASE: ${POSTGRES_DB:-litan}
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./scripts:/scripts:ro
+      - backup_data:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          if sh /scripts/backup-db.sh; then
+            sleep 86400
+          else
+            echo "Sauvegarde en échec, nouvel essai dans 300 s." >&2
+            sleep 300
+          fi
+        done
+
 volumes:
   db_data:
+  backup_data:

@@ -138,12 +138,9 @@ function isUniqueViolation(error: unknown, field: string): boolean {
   return Array.isArray(target) ? target.includes(field) : String(target ?? "").includes(field);
 }
 
-/**
- * Catalogue (LIT-04 : le matériel y apparaît aussitôt). LIT-07 : la recherche porte
- * sur la désignation et la référence, sans tenir compte de la casse ; les filtres se cumulent.
- */
-export async function listCatalogue({ skip, take }: Pagination, filters: EquipmentFilters = {}) {
-  const where: Prisma.EquipmentWhereInput = {
+/** Condition Prisma partagée entre le catalogue (LIT-07) et l'export filtré (LIT-24). */
+export function buildCatalogueWhere(filters: EquipmentFilters = {}): Prisma.EquipmentWhereInput {
+  return {
     isArchived: false,
     categoryId: filters.categoryId,
     locationId: filters.locationId,
@@ -161,6 +158,14 @@ export async function listCatalogue({ skip, take }: Pagination, filters: Equipme
         }
       : {}),
   };
+}
+
+/**
+ * Catalogue (LIT-04 : le matériel y apparaît aussitôt). LIT-07 : la recherche porte
+ * sur la désignation et la référence, sans tenir compte de la casse ; les filtres se cumulent.
+ */
+export async function listCatalogue({ skip, take }: Pagination, filters: EquipmentFilters = {}) {
+  const where = buildCatalogueWhere(filters);
   const [items, total] = await prisma.$transaction([
     prisma.equipment.findMany({
       where,
@@ -181,6 +186,26 @@ export async function listCatalogue({ skip, take }: Pagination, filters: Equipme
     prisma.equipment.count({ where }),
   ]);
   return { items, total };
+}
+
+/** LIT-24 : export complet du catalogue selon les filtres actifs, sans troncature de pagination. */
+export function listCatalogueForExport(filters: EquipmentFilters = {}) {
+  return prisma.equipment.findMany({
+    where: buildCatalogueWhere(filters),
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: {
+      id: true,
+      reference: true,
+      designation: true,
+      status: true,
+      acquisitionDate: true,
+      category: { select: { name: true } },
+      supplier: { select: { name: true } },
+      location: { select: { name: true } },
+      currentUser: { select: { fullName: true } },
+      assignedTeam: { select: { name: true } },
+    },
+  });
 }
 
 /** Valeurs proposées par les listes du formulaire : référentiels actifs et comptes actifs. */

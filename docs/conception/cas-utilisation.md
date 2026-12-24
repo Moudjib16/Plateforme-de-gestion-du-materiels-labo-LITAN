@@ -103,7 +103,7 @@ flowchart LR
 | LIT-21 | Consulter le journal | Administrateur | `audit:read` |
 | LIT-22 | Tableau de bord | Administrateur | `dashboard:read` |
 | LIT-23 | Maintenance préventive | Administrateur | `intervention:manage` |
-| LIT-24 | Exports Excel/PDF | Administrateur | Écart (`export:read`) |
+| LIT-24 | Exports Excel/PDF | Administrateur | `export:read` |
 | LIT-25 | Notifications | Admin, Lead, Member, Associé | Système |
 | LIT-26 | Choisir la langue | Tous | Préférence utilisateur |
 

@@ -6,7 +6,7 @@ Elle complète `docs/API-CONVENTIONS.md` et reflète l'implémentation de `src/l
 Sources :
 
 - Issue #34 — DOC-02 · Matrice des rôles et permissions.
-- [`src/lib/rbac.ts`](../../src/lib/rbac.ts) — source de vérité des permissions (18 clés).
+- [`src/lib/rbac.ts`](../../src/lib/rbac.ts) — source de vérité des permissions (19 clés).
 - [`docs/API-CONVENTIONS.md`](../API-CONVENTIONS.md) — contrat des route handlers.
 - [`docs/DATA-MODEL.md`](../DATA-MODEL.md) — entités et énumération `Role`.
 
@@ -101,8 +101,8 @@ Sources :
 |---|--------|-------|:-----:|:---------:|:------:|:---------:|:-----:|---------------------|
 | 34 | Consulter le tableau de bord | LIT-22 | ✓ | ✗ | ✗ | ✗ | ✗ | `dashboard:read` |
 | 35 | Consulter / filtrer le journal | LIT-21 | ✓ | ✗ | ✗ | ✗ | ✗ | `audit:read` |
-| 36 | Exporter l'inventaire | LIT-24 | ✓ | ✗ | ✗ | ✗ | ✗ | Pas de `export:read` (écart) |
-| 37 | Exporter les historiques | LIT-24 | ✓ | ✗ | ✗ | ✗ | ✗ | Pas de `export:read` (écart) |
+| 36 | Exporter l'inventaire | LIT-24 | ✓ | ✗ | ✗ | ✗ | ✗ | `export:read` |
+| 37 | Exporter les historiques | LIT-24 | ✓ | ✗ | ✗ | ✗ | ✗ | `export:read` |
 | 38 | Recevoir un e-mail de décision | LIT-25 | ✓ | ✓ | ✓ | ✓ | ✗ | Système, destinataire = demandeur |
 | 39 | Recevoir un rappel de retard | LIT-25 | ✓ | ✓ | ✓ | ✓ | ✗ | Système, destinataire = demandeur |
 | 40 | Choisir la langue | LIT-26 | ✓ | ✓ | ✓ | ✓ | ✓ | Préférence utilisateur, sans permission RBAC |
@@ -128,6 +128,7 @@ Sources :
 | `request:transition` | ADMIN, TEAM_LEAD | 33 |
 | `audit:read` | ADMIN | 35 |
 | `dashboard:read` | ADMIN | 34 |
+| `export:read` | ADMIN | 36–37 |
 | `user:manage` | ADMIN | 2–4 |
 
 ### Écarts assumés
@@ -139,7 +140,7 @@ Sources :
 - **Ligne 32 — validation des demandes** : LIT-19 confie la validation au responsable d'équipe, mais
   `request:validate` est réservé à ADMIN ; TEAM_LEAD peut seulement faire avancer une demande (`request:transition`).
 - **Ligne 34 — tableau de bord** : couvert par la permission dédiée `dashboard:read` (`ADMIN` uniquement).
-- **Lignes 36–37 — exports** : pas de `export:read`.
+- **Lignes 36–37 — exports** : couvertes par la permission dédiée `export:read` (`ADMIN` uniquement).
 - **Lignes 38–39 — notifications** : actions système, aucune clé RBAC.
 
 ## Traçabilité des stories
@@ -180,7 +181,7 @@ Sources :
 2. **Périmètre « son équipe »** : `TEAM_LEAD` valide/refuse et fait avancer les demandes de son équipe
    uniquement. L'appartenance se vérifie dans le service, pas dans la matrice.
 3. **Historique et GUEST** : GUEST est exclu de l'historique (ligne 11) via la permission dédiée `equipment:history` (LIT-13).
-4. **Écarts de permissions** : les lignes 29, 31, 36–37, 38–39 réutilisent une permission
+4. **Écarts de permissions** : les lignes 29, 31, 38–39 réutilisent une permission
    existante ou n'ont pas de clé RBAC. Aucune permission n'est inventée ici.
 5. **Retours** : seuls ADMIN et TEAM_LEAD enregistrent un retour (matériel ou composant), y compris
    pour un emprunt demandé par un MEMBER ou un ASSOCIATE. Règle actuelle confirmée ; à revoir si le
