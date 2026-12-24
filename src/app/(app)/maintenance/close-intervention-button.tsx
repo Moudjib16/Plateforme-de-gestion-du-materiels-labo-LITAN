@@ -83,7 +83,7 @@ export function CloseInterventionButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center justify-center rounded-md bg-orange px-3 text-sm font-medium text-navy transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+        className="inline-flex h-11 items-center justify-center rounded-md bg-orange px-3 text-sm font-medium text-navy transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
       >
         {copy.close}
       </button>
@@ -116,7 +116,7 @@ export function CloseInterventionButton({
           type="submit"
           disabled={pending}
           aria-busy={pending}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
         >
           {pending ? (
             <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -131,7 +131,7 @@ export function CloseInterventionButton({
             setFormError(null);
           }}
           disabled={pending}
-          className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy transition-colors hover:border-orange disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy transition-colors hover:border-orange disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
         >
           {copy.cancel}
         </button>

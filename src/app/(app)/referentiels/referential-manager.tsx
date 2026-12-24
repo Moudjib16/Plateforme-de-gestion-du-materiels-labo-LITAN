@@ -15,7 +15,7 @@ export type ReferentialItem = {
 type Props = { segment: "categories" | "locations" | "suppliers"; label: string; rows: ReferentialItem[] };
 
 const button =
-  "inline-flex h-9 items-center rounded-md border border-line px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-11 items-center rounded-md border border-line px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-not-allowed disabled:opacity-60";
 const primary =
   "inline-flex h-11 items-center rounded-md bg-orange px-4 text-base font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
 
@@ -104,12 +104,12 @@ export function ReferentialManager({ segment, label, rows }: Props) {
       {rows.length === 0 ? (
         <p className="mt-4 text-grey">{referentials.empty}</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <div className="-mx-1 mt-4 overflow-x-auto px-1">
+          <table className="table-stack w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line text-grey">
                 <th scope="col" className="py-2 pr-4 font-medium">{referentials.name}</th>
-                <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">{referentials.usage}</th>
+                <th scope="col" className="py-2 pr-4 font-medium">{referentials.usage}</th>
                 <th scope="col" className="py-2 pr-4 font-medium">{referentials.state}</th>
                 <th scope="col" className="py-2 font-medium">{referentials.actions}</th>
               </tr>
@@ -118,7 +118,7 @@ export function ReferentialManager({ segment, label, rows }: Props) {
               {rows.map((row) => (
                 <tr key={row.id} className="border-b border-line last:border-b-0">
                   <td className="py-2 pr-4 text-navy">{row.name}</td>
-                  <td className="hidden py-2 pr-4 text-grey sm:table-cell">{referentials.usageCount(row.usage)}</td>
+                  <td className="py-2 pr-4 text-grey">{referentials.usageCount(row.usage)}</td>
                   <td className="py-2 pr-4">
                     <span
                       className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${

@@ -16,9 +16,9 @@ const SUCCESS: Partial<Record<RequestStatus, string>> = {
 };
 
 const primary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
 const secondary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-orange bg-white px-4 text-sm font-medium text-orange transition-colors hover:bg-orange/10 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
+  "inline-flex h-11 items-center justify-center gap-2 rounded-md border border-orange bg-white px-4 text-sm font-medium text-navy transition-colors hover:bg-orange/10 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
 
 /**
  * LIT-19 : une seule étape suivante est proposée à la fois. Le service reste

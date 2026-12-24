@@ -27,6 +27,41 @@ body {
   color: #ffffff;
 }
 
+/* TECH-03 : sous 640 px, chaque ligne de tableau devient un bloc lisible sans défilement
+   horizontal. L'en-tête est masqué à l'œil, pas retiré du document. Hors @layer pour primer sur les
+   espacements des cellules ; `display` des cellules n'est pas touché, `hidden` reste valable. */
+@media (width < 40rem) {
+  .table-stack {
+    position: relative;
+  }
+  .table-stack,
+  .table-stack tbody {
+    display: block;
+  }
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-stack tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+  .table-stack td {
+    min-width: 0;
+    padding: 0;
+  }
+  .table-stack td:first-child,
+  .table-stack td:last-child {
+    flex-basis: 100%;
+  }
+}
+
 @page {
   margin: 12mm;
 }

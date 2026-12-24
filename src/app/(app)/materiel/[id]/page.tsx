@@ -98,7 +98,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
     <div className="mx-auto max-w-3xl">
       <Link
         href="/catalogue"
-        className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-navy underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
       >
         <ArrowLeft size={16} aria-hidden />
         {equipmentDetail.back}

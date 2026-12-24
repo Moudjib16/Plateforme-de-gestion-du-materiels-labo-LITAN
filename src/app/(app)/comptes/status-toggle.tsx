@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { accounts } from "@/lib/i18n/fr";
 
 const button =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-progress disabled:opacity-60";
+  "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-progress disabled:opacity-60";
 
 /** Désactive (avec confirmation) ou réactive un compte. Le serveur garde le dernier mot (409). */
 export function StatusToggle({
@@ -54,7 +54,7 @@ export function StatusToggle({
   ) : null;
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col gap-1 sm:items-end">
       {!isActive ? (
         <button
           type="button"
@@ -66,8 +66,8 @@ export function StatusToggle({
           {accounts.reactivate}
         </button>
       ) : confirming ? (
-        <div className="flex flex-wrap justify-end gap-2">
-          <p className="w-full text-right text-sm text-navy">{accounts.confirmDeactivate(username)}</p>
+        <div className="flex flex-wrap gap-2 sm:justify-end">
+          <p className="w-full text-sm sm:text-right text-navy">{accounts.confirmDeactivate(username)}</p>
           <button
             type="button"
             disabled={pending}
@@ -97,7 +97,7 @@ export function StatusToggle({
         </button>
       )}
       {error ? (
-        <p role="alert" className="max-w-xs text-right text-sm font-medium text-navy">
+        <p role="alert" className="max-w-xs text-sm sm:text-right font-medium text-navy">
           {error}
         </p>
       ) : null}
