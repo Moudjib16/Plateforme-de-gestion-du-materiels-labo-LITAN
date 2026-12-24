@@ -1,0 +1,25 @@
+# TECH-05 — façade TLS interne pour LİTAN.
+# `tls internal` : autorité de certification interne générée par Caddy ; le
+# certificat racine est à importer sur les postes de l'intranet (docs/DEPLOYMENT.md).
+# Caddy redirige automatiquement HTTP (port 80) vers HTTPS (port 443).
+
+{
+	admin off
+}
+
+{$LITAN_DOMAIN:litan.local} {
+	tls internal
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Proto https
+	}
+}

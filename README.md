@@ -159,6 +159,19 @@ Branche par story, PR obligatoire, CI `verify` (tests, typecheck, lint, build) a
 tags `vX.Y.Z` qui publient une image Docker sur GHCR et une GitHub Release.
 Détail : [`docs/DEVOPS.md`](docs/DEVOPS.md).
 
+## Déploiement intranet (HTTPS)
+
+Caddy en façade TLS interne, application et base non exposées, migrations via un service dédié :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml build
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm migrate
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+Procédure complète (certificat racine interne, vérifications, sauvegarde, retour arrière) :
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ## Sécurité
 
 Mots de passe bcrypt, verrouillage après 5 échecs, limite de 10 tentatives / 15 min par IP,
