@@ -14,19 +14,63 @@ import {
   roleLabels,
 } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
+import { MobileMenu } from "./mobile-menu";
 
 /** Cadre des pages connectées : en-tête logo + filet, contenu sur fond surface. */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session) redirect("/login");
 
+  const { role, name } = session.user;
+  const links = (
+    [
+      { permission: "stock:read", href: "/composants", label: components.nav, Icon: Boxes },
+      { permission: "loan:validate", href: "/emprunts", label: loanValidation.nav, Icon: ArrowLeftRight },
+      { permission: "request:create", href: "/demandes", label: requests.nav, Icon: ClipboardList },
+      { permission: "intervention:manage", href: "/maintenance", label: maintenanceAdmin.nav, Icon: Wrench },
+      { permission: "equipment:write", href: "/referentiels", label: referentials.nav, Icon: Tags },
+      { permission: "user:manage", href: "/comptes", label: accounts.nav, Icon: Users },
+    ] as const
+  )
+    .filter(({ permission }) => can(role, permission))
+    .map(({ href, label, Icon }) => (
+      <Link
+        key={href}
+        href={href}
+        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-base font-medium text-navy transition-colors hover:bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy xl:text-sm"
+      >
+        <Icon size={16} aria-hidden className="xl:hidden" />
+        {label}
+      </Link>
+    ));
+  const roleBadge = (
+    <span className="whitespace-nowrap rounded bg-surface px-2 py-0.5 text-xs font-medium text-grey">
+      {roleLabels[role]}
+    </span>
+  );
+  const signOutForm = (
+    <form
+      action={async () => {
+        "use server";
+        await signOut({ redirectTo: "/login" });
+      }}
+    >
+      <button
+        type="submit"
+        className="h-11 whitespace-nowrap rounded-md border border-line px-3 text-base font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy xl:text-sm"
+      >
+        {app.signOut}
+      </button>
+    </form>
+  );
+
   return (
     <>
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <header className="relative border-b border-line bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2">
           <Link
             href="/"
-            className="rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+            className="flex h-11 shrink-0 items-center rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
           >
             <Image
               src="/brand/logo-horizontal.svg"
@@ -37,78 +81,31 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               className="h-8 w-auto"
             />
           </Link>
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-            {can(session.user.role, "stock:read") ? (
-              <Link
-                href="/composants"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <Boxes size={16} aria-hidden />
-                {components.nav}
-              </Link>
+
+          <MobileMenu label={app.menu}>
+            {links.length > 0 ? (
+              <nav aria-label={app.mainNav} className="grid grid-cols-2 gap-1">
+                {links}
+              </nav>
             ) : null}
-            {can(session.user.role, "loan:validate") ? (
-              <Link
-                href="/emprunts"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <ArrowLeftRight size={16} aria-hidden />
-                {loanValidation.nav}
-              </Link>
+            <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3">
+              <p className="min-w-0 text-sm text-grey">
+                <span className="mr-2 break-words">{name}</span>
+                {roleBadge}
+              </p>
+              {signOutForm}
+            </div>
+          </MobileMenu>
+
+          <div className="hidden min-w-0 items-center gap-2 xl:flex">
+            {links.length > 0 ? (
+              <nav aria-label={app.mainNav} className="flex items-center gap-1">
+                {links}
+              </nav>
             ) : null}
-            {can(session.user.role, "request:create") ? (
-              <Link
-                href="/demandes"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <ClipboardList size={16} aria-hidden />
-                {requests.nav}
-              </Link>
-            ) : null}
-            {can(session.user.role, "intervention:manage") ? (
-              <Link
-                href="/maintenance"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <Wrench size={16} aria-hidden />
-                {maintenanceAdmin.nav}
-              </Link>
-            ) : null}
-            {can(session.user.role, "equipment:write") ? (
-              <Link
-                href="/referentiels"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <Tags size={16} aria-hidden />
-                {referentials.nav}
-              </Link>
-            ) : null}
-            {can(session.user.role, "user:manage") ? (
-              <Link
-                href="/comptes"
-                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                <Users size={16} aria-hidden />
-                {accounts.nav}
-              </Link>
-            ) : null}
-            <span className="hidden text-sm text-grey sm:inline">{session.user.name}</span>
-            <span className="hidden rounded bg-surface px-2 py-0.5 text-xs font-medium text-grey sm:inline">
-              {roleLabels[session.user.role]}
-            </span>
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/login" });
-              }}
-            >
-              <button
-                type="submit"
-                className="rounded-md border border-line px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
-              >
-                {app.signOut}
-              </button>
-            </form>
+            <span className="max-w-48 truncate text-sm text-grey">{name}</span>
+            {roleBadge}
+            {signOutForm}
           </div>
         </div>
       </header>

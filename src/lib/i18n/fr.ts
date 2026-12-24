@@ -41,6 +41,8 @@ export const requestStatusLabels = {
 } as const satisfies Record<RequestStatus, string>;
 
 export const app = {
+  menu: "Menu",
+  mainNav: "Navigation principale",
   signOut: "Déconnexion",
   accessDenied: "Accès refusé",
   accessDeniedText: "Votre rôle ne permet pas d'ouvrir cette page.",
