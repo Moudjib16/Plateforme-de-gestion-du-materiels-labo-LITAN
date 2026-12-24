@@ -130,5 +130,5 @@ Toute écriture métier réussie appelle `audit({ userId, action, entityType, en
 ## Textes et i18n
 
 - API : codes en anglais, messages en français.
-- UI : textes centralisés dans `src/lib/i18n/fr.ts` (et `en.ts` pour LIT-26) — aucun texte métier en dur dans un composant, sauf si LIT-26 est abandonnée.
+- UI : textes centralisés dans `src/lib/i18n/fr.ts` et `src/lib/i18n/en.ts` (LIT-26) — aucun texte métier en dur dans un composant. La langue est lue dans le cookie `locale` (`fr` par défaut, `en`) : `getI18n()` côté serveur, `useMessages()` côté client.
 - Dates : ISO 8601 en API (`2026-12-05T14:30:00Z`), formatées côté UI (`dd/MM/yyyy`).

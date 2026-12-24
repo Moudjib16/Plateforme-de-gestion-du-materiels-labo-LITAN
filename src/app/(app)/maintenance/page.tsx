@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { ExportActions } from "@/components/export-actions";
-import { app, maintenanceAdmin as copy, preventivePlans as plansCopy } from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import { prisma } from "@/lib/prisma";
 import { can } from "@/lib/rbac";
 import {
@@ -16,21 +17,17 @@ import { RecordInterventionForm } from "./record-intervention-form";
 
 export const dynamic = "force-dynamic";
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" });
-
-function formatDate(value: Date | null) {
-  return value ? dateFormat.format(value) : "—";
-}
-
-function formatCost(value: unknown) {
-  return value === null || value === undefined
-    ? "—"
-    : `${Number(value).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} DA`;
-}
-
 /** LIT-17 : réparations et maintenances préventives (administrateur). */
 export default async function MaintenancePage(props: PageProps<"/maintenance">) {
   const session = await auth();
+  const { locale, messages } = await getI18n();
+  const { app, maintenanceAdmin: copy, preventivePlans: plansCopy } = messages;
+  const dateFormat = new Intl.DateTimeFormat(intlLocales[locale], { timeZone: "UTC" });
+  const formatDate = (value: Date | null) => (value ? dateFormat.format(value) : "—");
+  const formatCost = (value: unknown) =>
+    value === null || value === undefined
+      ? "—"
+      : `${Number(value).toLocaleString(intlLocales[locale], { minimumFractionDigits: 2 })} ${copy.currency}`;
   const { statut } = await props.searchParams;
   const onlyOpen = statut === "ouvertes";
 

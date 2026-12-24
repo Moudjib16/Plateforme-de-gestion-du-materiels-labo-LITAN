@@ -1,6 +1,8 @@
-import { app } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 
-export default function Loading() {
+export default async function Loading() {
+  const { messages } = await getI18n();
+  const { app } = messages;
   return (
     <div aria-busy="true" className="animate-pulse motion-reduce:animate-none">
       <p role="status" className="sr-only">

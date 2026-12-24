@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { app, journal as copy } from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { listAuditFilterOptions, listAuditLogs } from "@/lib/services/audit";
 import { auditQuerySchema } from "@/lib/validation/audit";
 
 export const dynamic = "force-dynamic";
-
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -22,6 +18,12 @@ const control =
 /** LIT-21 : journal des accès et des actions, en lecture seule (administrateur). */
 export default async function JournalPage(props: PageProps<"/journal">) {
   const session = await auth();
+  const { locale, messages } = await getI18n();
+  const { app, journal: copy } = messages;
+  const dateFormat = new Intl.DateTimeFormat(intlLocales[locale], {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
 
   if (!can(session?.user.role, "audit:read")) {
     return (

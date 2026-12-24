@@ -3,19 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { loanReturn as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 type Props = { loanId: string; reference: string; designation: string };
 
 type ApiErrorBody = { error?: { message?: string } };
 
-function errorMessage(body: unknown): string {
-  return (body as ApiErrorBody | null)?.error?.message ?? copy.unknown;
+function errorMessage(body: unknown, fallback: string): string {
+  return (body as ApiErrorBody | null)?.error?.message ?? fallback;
 }
 
 /** LIT-12 : saisir l'état au retour et remettre le matériel disponible (ou en panne). */
 export function ReturnLoanActions({ loanId, reference, designation }: Props) {
   const router = useRouter();
+  const { loanReturn: copy } = useMessages();
   const [condition, setCondition] = useState<"GOOD" | "BROKEN">("GOOD");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function ReturnLoanActions({ loanId, reference, designation }: Props) {
         body: JSON.stringify({ returnCondition: condition }),
       });
       if (!response.ok) {
-        setError(errorMessage(await response.json().catch(() => null)));
+        setError(errorMessage(await response.json().catch(() => null), copy.unknown));
         return;
       }
       setSuccess(

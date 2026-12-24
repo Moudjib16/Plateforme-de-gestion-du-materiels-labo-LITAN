@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { EquipmentStatus } from "@prisma/client";
 import { ExportActions } from "@/components/export-actions";
-import { equipmentFields, equipmentHistory, equipmentStatusLabels } from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
+import type { Messages } from "@/lib/i18n/fr";
 import type { EquipmentHistoryEntry } from "@/lib/services/equipment-history";
 
 type Props = {
@@ -13,20 +15,18 @@ type Props = {
   canExport?: boolean;
 };
 
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
-
-const dayFormat = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" });
-
-function formatDay(value: unknown): string | null {
+function formatDay(value: unknown, dayFormat: Intl.DateTimeFormat): string | null {
   if (typeof value !== "string") return null;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : dayFormat.format(parsed);
 }
 
-function buildDetailText(entry: EquipmentHistoryEntry): string | null {
+function buildDetailText(
+  entry: EquipmentHistoryEntry,
+  messages: Messages,
+  dayFormat: Intl.DateTimeFormat,
+): string | null {
+  const { equipmentFields, equipmentHistory, equipmentStatusLabels } = messages;
   const details = entry.details;
   const parts: string[] = [];
 
@@ -47,8 +47,8 @@ function buildDetailText(entry: EquipmentHistoryEntry): string | null {
   }
 
   if (details) {
-    const start = formatDay(details.startDate);
-    const end = formatDay(details.endDate);
+    const start = formatDay(details.startDate, dayFormat);
+    const end = formatDay(details.endDate, dayFormat);
     if (start && end) {
       parts.push(equipmentHistory.period(start, end));
     }
@@ -90,7 +90,7 @@ function buildDetailText(entry: EquipmentHistoryEntry): string | null {
 }
 
 /** LIT-13 : historique en lecture seule d'un matériel (aucune action de modification). */
-export function HistorySection({
+export async function HistorySection({
   equipmentId,
   items,
   total,
@@ -98,6 +98,13 @@ export function HistorySection({
   pageSize,
   canExport = false,
 }: Props) {
+  const { locale, messages } = await getI18n();
+  const { equipmentHistory } = messages;
+  const dateTimeFormat = new Intl.DateTimeFormat(intlLocales[locale], {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  const dayFormat = new Intl.DateTimeFormat(intlLocales[locale], { timeZone: "UTC" });
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const pageHref = (targetPage: number) =>
     `/materiel/${equipmentId}?historyPage=${targetPage}#historique`;
@@ -141,7 +148,7 @@ export function HistorySection({
             {items.map((entry) => {
               const label =
                 equipmentHistory.actions[entry.action] ?? equipmentHistory.fallbackAction;
-              const detailText = buildDetailText(entry);
+              const detailText = buildDetailText(entry, messages, dayFormat);
               const actorName = entry.actor?.fullName ?? equipmentHistory.systemActor;
 
               return (

@@ -1,8 +1,9 @@
 "use client";
 
-import { app } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 
 export default function ErrorBoundary({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const { app } = useMessages();
   return (
     <div
       role="alert"

@@ -1,17 +1,19 @@
-import { requestStatusLabels, requestTransitions as copy } from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import type { RequestHistoryEntry } from "@/lib/services/requests";
-
-const dateTimeFormat = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 type Props = { history: RequestHistoryEntry[]; actorNames: Record<string, string> };
 
 /** LIT-19 : chaque changement d'étape est daté et nommé, lisible par le demandeur. */
-export function RequestTimeline({ history, actorNames }: Props) {
+export async function RequestTimeline({ history, actorNames }: Props) {
   if (history.length === 0) return null;
+  const { locale, messages } = await getI18n();
+  const { requestStatusLabels, requestTransitions: copy } = messages;
+  const dateTimeFormat = new Intl.DateTimeFormat(intlLocales[locale], {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
   return (
     <ol
       aria-label={copy.timeline}

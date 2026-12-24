@@ -6,15 +6,24 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { Role } from "@prisma/client";
 import { Field as BaseField, controlClass as control } from "@/components/field";
-import { accounts, roleLabels, userFields } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
+import type { Messages } from "@/lib/i18n/fr";
 import { createUserSchema, ROLES, updateUserSchema } from "@/lib/validation/user";
 
-type FieldName = keyof typeof userFields;
+type FieldName = keyof Messages["userFields"];
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-const FIELD_ORDER = Object.keys(userFields) as FieldName[];
+const FIELD_ORDER: FieldName[] = [
+  "username",
+  "fullName",
+  "email",
+  "password",
+  "role",
+  "teamId",
+];
 
 function Field(props: Omit<React.ComponentProps<typeof BaseField<FieldName>>, "label">) {
+  const { userFields } = useMessages();
   return <BaseField {...props} label={userFields[props.name]} />;
 }
 
@@ -44,6 +53,7 @@ type Props = {
 
 export function AccountForm({ teams, account }: Props) {
   const router = useRouter();
+  const { accounts, roleLabels } = useMessages();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);

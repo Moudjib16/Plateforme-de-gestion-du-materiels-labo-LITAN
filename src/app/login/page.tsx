@@ -3,6 +3,8 @@ import { AuthError } from "next-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { getI18n } from "@/lib/i18n/server";
 import { safeCallbackPath } from "@/lib/safe-redirect";
 import { LoginForm } from "./login-form";
 
@@ -20,6 +22,8 @@ function allowedOrigins(authUrl: string | undefined, requestOrigin: string | und
 }
 
 export default async function LoginPage(props: PageProps<"/login">) {
+  const { messages } = await getI18n();
+  const { login: copy } = messages;
   const { error, callbackUrl } = await props.searchParams;
   const rawCallback = Array.isArray(callbackUrl) ? callbackUrl[0] : callbackUrl;
   const requestHeaders = await headers();
@@ -87,24 +91,25 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <div>
           {/* Panneau navy : l'orange y passe AA (≈5:1). Le navy y serait illisible. */}
           <p className="text-sm font-medium uppercase tracking-wide text-orange">
-            Plateforme interne
+            {copy.heroEyebrow}
           </p>
           <h2 className="mt-3 text-4xl font-semibold leading-tight text-white">
-            Le matériel du labo,
+            {copy.heroTitleLine1}
             <br />
-            sans friction.
+            {copy.heroTitleLine2}
           </h2>
           <div className="mt-6 h-0.5 w-16 bg-orange" />
-          <p className="mt-4 max-w-sm text-base text-white/70">
-            Inventaire, emprunts, maintenance et journal : un seul endroit pour l&apos;équipe LITAN.
-          </p>
+          <p className="mt-4 max-w-sm text-base text-white/70">{copy.heroText}</p>
         </div>
-        <p className="text-xs text-white/60">Laboratoire LİTAN · ESTIN</p>
+        <p className="text-xs text-white/60">{copy.heroFooter}</p>
       </aside>
 
       {/* Formulaire */}
       <main className="flex flex-1 items-center justify-center bg-white px-4 py-10">
         <div className="w-full max-w-sm">
+          <div className="mb-6 flex justify-end">
+            <LanguageSwitcher />
+          </div>
           <LoginForm action={login} error={Boolean(error)} />
         </div>
       </main>

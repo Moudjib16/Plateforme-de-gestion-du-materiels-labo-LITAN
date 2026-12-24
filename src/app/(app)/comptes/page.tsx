@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { accounts, app, catalogue, roleLabels, userFields } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
 import { getUser, listActiveTeams, listUsers } from "@/lib/services/users";
@@ -17,6 +17,8 @@ const secondaryLink =
 /** LIT-02 : comptes et rôles (maquette 02). */
 export default async function AccountsPage(props: PageProps<"/comptes">) {
   const session = await auth();
+  const { messages } = await getI18n();
+  const { accounts, app, catalogue, roleLabels, userFields } = messages;
 
   // Confort d'affichage : la seule vérité est le 403 de /api/users.
   if (!can(session?.user.role, "user:manage")) {

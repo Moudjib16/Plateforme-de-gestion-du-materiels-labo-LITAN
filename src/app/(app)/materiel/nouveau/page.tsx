@@ -1,11 +1,13 @@
 import { auth } from "@/auth";
-import { app, equipmentForm } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { can } from "@/lib/rbac";
 import { getEquipmentFormOptions } from "@/lib/services/equipment";
 import { EquipmentForm } from "../equipment-form";
 
 export default async function NewEquipmentPage() {
   const session = await auth();
+  const { messages } = await getI18n();
+  const { app, equipmentForm } = messages;
 
   // Confort d'affichage : la seule vérité est le 403 de POST /api/equipment.
   if (!can(session?.user.role, "equipment:write")) {

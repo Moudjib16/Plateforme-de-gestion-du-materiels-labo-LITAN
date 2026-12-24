@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { components as t } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { MOVEMENT_REASONS } from "@/lib/validation/component";
 
 export type ComponentRow = {
@@ -30,6 +30,7 @@ type Props = { rows: ComponentRow[]; locations: LocationOption[]; canWrite: bool
 /** LIT-08 : liste et mouvements. LIT-09 : emprunt et retour sont des mouvements motivés. */
 export function ComponentManager({ rows, locations, canWrite }: Props) {
   const router = useRouter();
+  const { components: t } = useMessages();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);

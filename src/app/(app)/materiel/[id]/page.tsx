@@ -2,17 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
 import { auth } from "@/auth";
-import {
-  equipmentAssignment,
-  equipmentDetail,
-  equipmentFields,
-  equipmentForm,
-  equipmentLabel,
-  equipmentStatusLabels,
-  loanStatusLabels,
-  loans,
-  maintenance,
-} from "@/lib/i18n/fr";
+import { intlLocales } from "@/lib/i18n/config";
+import { getI18n } from "@/lib/i18n/server";
 import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
 import { getEquipment, getEquipmentFormOptions } from "@/lib/services/equipment";
@@ -30,6 +21,18 @@ import { ReportFailureForm } from "./report-failure-form";
 /** LIT-05 : la fiche reste accessible une fois le matériel archivé, sinon l'historique serait perdu. */
 export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) {
   const session = await auth();
+  const { locale, messages } = await getI18n();
+  const {
+    equipmentAssignment,
+    equipmentDetail,
+    equipmentFields,
+    equipmentForm,
+    equipmentLabel,
+    equipmentStatusLabels,
+    loanStatusLabels,
+    loans,
+    maintenance,
+  } = messages;
   const [{ id }, searchParams] = await Promise.all([props.params, props.searchParams]);
   const rawHistoryPage = Array.isArray(searchParams.historyPage)
     ? searchParams.historyPage[0]
@@ -68,7 +71,7 @@ export default async function EquipmentPage(props: PageProps<"/materiel/[id]">) 
       ? listOpenInterventions(equipment.id)
       : Promise.resolve(null),
   ]);
-  const date = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC" }).format;
+  const date = new Intl.DateTimeFormat(intlLocales[locale], { timeZone: "UTC" }).format;
 
   const holderDisplay =
     equipment.currentUser?.fullName ??

@@ -1,5 +1,5 @@
 import { FileSpreadsheet, FileText } from "lucide-react";
-import { exportsCopy } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 
 type Props = {
   baseHref: string;
@@ -28,7 +28,9 @@ function buildHref(
  * LIT-24 : boutons de téléchargement Excel / PDF reprenant les filtres actifs de la page.
  * Liens `<a download>` natifs : fonctionnent sans JavaScript et sur mobile.
  */
-export function ExportActions({ baseHref, query, compact = false }: Props) {
+export async function ExportActions({ baseHref, query, compact = false }: Props) {
+  const { messages } = await getI18n();
+  const { exportsCopy } = messages;
   const buttonClass = compact
     ? "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
     : "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";

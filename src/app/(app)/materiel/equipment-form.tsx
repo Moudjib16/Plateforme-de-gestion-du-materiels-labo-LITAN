@@ -6,12 +6,8 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { EquipmentStatus } from "@prisma/client";
 import { Field as BaseField, controlClass as control } from "@/components/field";
-import {
-  equipmentDetail,
-  equipmentFields,
-  equipmentForm,
-  equipmentStatusLabels,
-} from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
+import type { Messages } from "@/lib/i18n/fr";
 import type { EquipmentFormOptions } from "@/lib/services/equipment";
 import {
   createEquipmentSchema,
@@ -19,16 +15,27 @@ import {
   updateEquipmentSchema,
 } from "@/lib/validation/equipment";
 
-type FieldName = keyof typeof equipmentFields;
+type FieldName = keyof Messages["equipmentFields"];
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 /** Libellé tiré de `equipmentFields` (ordre du cahier des charges, §3.1). */
 function Field(props: Omit<React.ComponentProps<typeof BaseField<FieldName>>, "label">) {
+  const { equipmentFields } = useMessages();
   return <BaseField {...props} label={equipmentFields[props.name]} />;
 }
 
 // Ordre du cahier des charges (§3.1) : sert aussi à placer le focus sur la première erreur.
-const FIELD_ORDER = Object.keys(equipmentFields) as FieldName[];
+const FIELD_ORDER: FieldName[] = [
+  "designation",
+  "reference",
+  "categoryId",
+  "supplierId",
+  "acquisitionDate",
+  "locationId",
+  "status",
+  "currentUserId",
+  "notes",
+];
 
 function toFieldErrors(issues: readonly { field: string; message: string }[]): FieldErrors {
   const errors: FieldErrors = {};
@@ -71,6 +78,7 @@ type Props = {
  */
 export function EquipmentForm({ options, equipment, cancelHref }: Props) {
   const router = useRouter();
+  const { equipmentDetail, equipmentForm, equipmentStatusLabels } = useMessages();
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -216,7 +224,9 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
               <select {...aria} defaultValue={equipment?.categoryId ?? ""} className={control}>
                 <option value="">{equipmentForm.choose}</option>
                 {equipment && !options.categories.some((row) => row.id === equipment.categoryId) ? (
-                  <option value={equipment.categoryId}>{equipment.categoryName} (archivé)</option>
+                  <option value={equipment.categoryId}>
+                    {equipment.categoryName} {equipmentForm.archivedSuffix}
+                  </option>
                 ) : null}
                 {options.categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -232,7 +242,9 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
                 <option value="">{equipmentForm.notSet}</option>
                 {equipment?.supplierId &&
                 !options.suppliers.some((row) => row.id === equipment.supplierId) ? (
-                  <option value={equipment.supplierId}>{equipment.supplierName} (archivé)</option>
+                  <option value={equipment.supplierId}>
+                    {equipment.supplierName} {equipmentForm.archivedSuffix}
+                  </option>
                 ) : null}
                 {options.suppliers.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
@@ -266,7 +278,9 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
                 <option value="">{equipmentForm.notSet}</option>
                 {equipment?.locationId &&
                 !options.locations.some((row) => row.id === equipment.locationId) ? (
-                  <option value={equipment.locationId}>{equipment.locationName} (archivé)</option>
+                  <option value={equipment.locationId}>
+                    {equipment.locationName} {equipmentForm.archivedSuffix}
+                  </option>
                 ) : null}
                 {options.locations.map((location) => (
                   <option key={location.id} value={location.id}>
@@ -326,7 +340,7 @@ export function EquipmentForm({ options, equipment, cancelHref }: Props) {
                   {equipment?.currentUserId &&
                   !options.users.some((row) => row.id === equipment.currentUserId) ? (
                     <option value={equipment.currentUserId}>
-                      {equipment.currentUserName} (désactivé)
+                      {equipment.currentUserName} {equipmentForm.disabledUserSuffix}
                     </option>
                   ) : null}
                   {options.users.map((user) => (

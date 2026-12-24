@@ -5,7 +5,7 @@ import type { EquipmentStatus } from "@prisma/client";
 import { auth } from "@/auth";
 import { ExportActions } from "@/components/export-actions";
 import { controlClass, Field } from "@/components/field";
-import { catalogue, equipmentFields, equipmentStatusLabels } from "@/lib/i18n/fr";
+import { getI18n } from "@/lib/i18n/server";
 import { parsePagination } from "@/lib/pagination";
 import { can } from "@/lib/rbac";
 import { getEquipmentFormOptions, listCatalogue } from "@/lib/services/equipment";
@@ -20,6 +20,8 @@ function first(value: string | string[] | undefined) {
 
 export default async function CataloguePage(props: PageProps<"/catalogue">) {
   const session = await auth();
+  const { messages } = await getI18n();
+  const { catalogue, equipmentFields, equipmentStatusLabels } = messages;
   const searchParams = await props.searchParams;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(searchParams)) {

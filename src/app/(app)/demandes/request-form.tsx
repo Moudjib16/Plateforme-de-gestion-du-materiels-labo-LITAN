@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import type { RequestType } from "@prisma/client";
 import { controlClass, Field } from "@/components/field";
-import { requestTypeLabels, requests as copy } from "@/lib/i18n/fr";
+import { useMessages } from "@/lib/i18n/client";
 import { createRequestSchema, REQUEST_TYPES } from "@/lib/validation/request";
 
 type FieldName = "type" | "itemLabel" | "componentId" | "quantity" | "justification";
@@ -33,6 +33,7 @@ type Props = { components: ComponentOption[] };
  */
 export function RequestForm({ components }: Props) {
   const router = useRouter();
+  const { requestTypeLabels, requests: copy } = useMessages();
   const formRef = useRef<HTMLFormElement>(null);
   const [type, setType] = useState<"" | RequestType>("");
   const [itemLabel, setItemLabel] = useState("");
