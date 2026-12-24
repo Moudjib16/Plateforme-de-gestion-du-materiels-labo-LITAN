@@ -105,6 +105,20 @@ Pour vérifier que tout marche, ouvrir http://localhost:3000/api/health : la pag
 
 Comptes de démo : `admin`, `lead`, `member`, `associate`, `guest`. Leur mot de passe est `SEED_ADMIN_PASSWORD` s'il est rempli dans `.env`, sinon le mot de passe de développement défini dans `prisma/seed.ts`.
 
+### Démo en ligne (Vercel)
+
+URL de démonstration : **https://plateforme-de-gestion-du-materiels.vercel.app**
+
+Comptes de test (mot de passe commun : `ChangeMe123!`) :
+
+| Identifiant | Rôle | Accès |
+| --- | --- | --- |
+| `admin` | Administrateur (`ADMIN`) | Accès complet : tableau de bord, inventaire, stock, maintenance & plans préventifs, exports Excel/PDF, journal, comptes, référentiels, étiquettes QR |
+| `lead` | Responsable d'équipe (`TEAM_LEAD`) | Validation/refus et retours d'emprunts de son équipe, suivi des demandes |
+| `member` | Membre permanent (`MEMBER`) | Catalogue, historique matériel, demandes d'emprunt, signalement de panne, déclaration de besoin |
+| `associate` | Membre associé (`ASSOCIATE`) | Mêmes droits opérationnels que `member` |
+| `guest` | Invité (`GUEST`) | Consultation du catalogue en lecture seule (sans historique ni actions) |
+
 ### Repartir d'une base propre
 
 ```bash
@@ -180,12 +194,14 @@ Détail et limites : [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Équipe
 
-| Membre | Rôle Scrum | Domaine |
-| --- | --- | --- |
-| Mokrane Aichour | Product Owner | priorités, tests d'acceptation, QR, sauvegardes |
-| Islem Foudi | Scrum Master | cérémonies, emprunts, demandes, notifications |
-| Kadache Ahmed Rami | Développeur, référent technique | dépôt, auth, rôles, maintenance, journal, déploiement |
-| Zerrougue Abdelmoudjib | Développeur | modèle de données, matériel, recherche, exports |
-| Kara Mohamed Mortada | Développeur, référent UX | maquettes, stock, tableau de bord, mobile |
+Équipe **11 — LOTA GROUP** (ESTIN) :
+
+| Nom complet (ESTIN) | Compte GitHub | Rôle Scrum | Domaine |
+| --- | --- | --- | --- |
+| Mokrane Aichour | [@0xA1M](https://github.com/0xA1M) | Product Owner | priorités, tests d'acceptation, QR, sauvegardes, i18n FR/EN |
+| Foudi Mohammed Islam (Islem Foudi) | [@Shiyuki99](https://github.com/Shiyuki99) | Scrum Master | cérémonies, emprunts, demandes, maintenance préventive, notifications |
+| Kadache Ahmed Rami | [@Kadacheahmedrami](https://github.com/Kadacheahmedrami) | Développeur, référent technique | dépôt, auth, rôles, maintenance, journal, déploiement HTTPS |
+| Zerrougue Abdelmoudjib | [@Moudjib16](https://github.com/Moudjib16) | Développeur | modèle de données, matériel, recherche, historique, exports Excel/PDF |
+| Kara Mohamed Mortada | [@H3xKatana](https://github.com/H3xKatana) | Développeur, référent UX | maquettes, stock, tableau de bord, interface mobile |
 
 Règles de contribution : [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
