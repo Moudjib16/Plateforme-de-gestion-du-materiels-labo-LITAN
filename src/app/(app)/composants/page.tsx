@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
+import { ExportActions } from "@/components/export-actions";
 import { app, components as t } from "@/lib/i18n/fr";
 import { can } from "@/lib/rbac";
 import { listComponents } from "@/lib/services/components";
@@ -28,23 +29,32 @@ export default async function ComponentsPage(props: PageProps<"/composants">) {
 
   const lowStock = rows.filter((row) => row.isLowStock);
   const shown = onlyLow ? lowStock : rows;
+  const canExport = can(session?.user.role, "export:read");
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div>
-        <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
-          {t.eyebrow}
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold text-navy">{t.title}</h1>
-        <p className="mt-1 text-grey">{t.subtitle}</p>
-        <p className="mt-2 text-sm text-grey">{t.count(shown.length)}</p>
-        {onlyLow ? (
-          <p role="status" className="mt-2 text-sm text-grey">
-            {t.filtered}{" "}
-            <Link href="/composants" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">
-              {t.filterAll}
-            </Link>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="border-l-2 border-orange pl-2 text-sm font-medium uppercase tracking-wide text-navy">
+            {t.eyebrow}
           </p>
+          <h1 className="mt-1 text-3xl font-semibold text-navy">{t.title}</h1>
+          <p className="mt-1 text-grey">{t.subtitle}</p>
+          <p className="mt-2 text-sm text-grey">{t.count(shown.length)}</p>
+          {onlyLow ? (
+            <p role="status" className="mt-2 text-sm text-grey">
+              {t.filtered}{" "}
+              <Link href="/composants" className="rounded-sm font-medium text-navy underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy">
+                {t.filterAll}
+              </Link>
+            </p>
+          ) : null}
+        </div>
+        {canExport ? (
+          <ExportActions
+            baseHref="/api/components/export"
+            query={onlyLow ? { faible: "1" } : undefined}
+          />
         ) : null}
       </div>
 

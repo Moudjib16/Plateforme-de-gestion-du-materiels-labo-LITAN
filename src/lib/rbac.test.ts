@@ -55,6 +55,14 @@ describe("rbac", () => {
     expect(can("GUEST", "dashboard:read")).toBe(false);
   });
 
+  it("seul l'administrateur exporte l'inventaire et les historiques", () => {
+    expect(can("ADMIN", "export:read")).toBe(true);
+    expect(can("TEAM_LEAD", "export:read")).toBe(false);
+    expect(can("MEMBER", "export:read")).toBe(false);
+    expect(can("ASSOCIATE", "export:read")).toBe(false);
+    expect(can("GUEST", "export:read")).toBe(false);
+  });
+
   it("un rôle absent est refusé partout", () => {
     for (const permission of Object.keys(PERMISSIONS)) {
       expect(can(undefined, permission as keyof typeof PERMISSIONS)).toBe(false);

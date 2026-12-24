@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import type { EquipmentStatus } from "@prisma/client";
 import { auth } from "@/auth";
+import { ExportActions } from "@/components/export-actions";
 import { controlClass, Field } from "@/components/field";
 import { catalogue, equipmentFields, equipmentStatusLabels } from "@/lib/i18n/fr";
 import { parsePagination } from "@/lib/pagination";
@@ -39,7 +40,15 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
   ]);
   const pages = Math.max(1, Math.ceil(total / pagination.pageSize));
   const canWrite = can(session?.user.role, "equipment:write");
+  const canExport = can(session?.user.role, "export:read");
   const created = createdId ? items.find((item) => item.id === createdId) : undefined;
+  const exportQuery = {
+    search: filters.search,
+    categoryId: filters.categoryId,
+    locationId: filters.locationId,
+    status: filters.status,
+    available: filters.available ? "true" : undefined,
+  };
 
   // La pagination garde la recherche et les filtres.
   const pageHref = (page: number) => {
@@ -59,14 +68,19 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
           <h1 className="mt-1 text-3xl font-semibold text-navy">{catalogue.title}</h1>
           <p className="mt-1 text-grey">{catalogue.count(total)}</p>
         </div>
-        {canWrite ? (
-          <Link
-            href="/materiel/nouveau"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-base font-medium text-navy transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
-          >
-            <Plus size={18} aria-hidden />
-            {catalogue.add}
-          </Link>
+        {canWrite || canExport ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {canExport ? <ExportActions baseHref="/api/equipment/export" query={exportQuery} /> : null}
+            {canWrite ? (
+              <Link
+                href="/materiel/nouveau"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-base font-medium text-navy transition-opacity hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+              >
+                <Plus size={18} aria-hidden />
+                {catalogue.add}
+              </Link>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
