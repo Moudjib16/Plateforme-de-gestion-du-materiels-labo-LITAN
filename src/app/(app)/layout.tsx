@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
-import { ArrowLeftRight, Boxes, ClipboardList, Tags, Users, Wrench } from "lucide-react";
+import { ArrowLeftRight, Boxes, CalendarClock, ClipboardList, Tags, Users, Wrench } from "lucide-react";
 import {
   accounts,
   app,
@@ -13,6 +13,7 @@ import {
   requests,
   roleLabels,
 } from "@/lib/i18n/fr";
+import { maintenancePlans } from "@/lib/i18n/maintenance-plans";
 import { can } from "@/lib/rbac";
 
 /** Cadre des pages connectées : en-tête logo + filet, contenu sur fond surface. */
@@ -81,6 +82,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               >
                 <Tags size={16} aria-hidden />
                 {referentials.nav}
+              </Link>
+            ) : null}
+            {can(session.user.role, "intervention:manage") ? (
+              <Link
+                href="/plans-maintenance"
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-navy transition-colors hover:text-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              >
+                <CalendarClock size={16} aria-hidden />
+                {maintenancePlans.nav}
               </Link>
             ) : null}
             {can(session.user.role, "user:manage") ? (
