@@ -12,7 +12,7 @@ function first(value: string | string[] | undefined) {
 }
 
 const secondaryLink =
-  "inline-flex h-9 items-center justify-center rounded-md border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
+  "inline-flex h-11 items-center justify-center rounded-md border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
 
 /** LIT-02 : comptes et rôles (maquette 02). */
 export default async function AccountsPage(props: PageProps<"/comptes">) {
@@ -89,8 +89,8 @@ export default async function AccountsPage(props: PageProps<"/comptes">) {
             <p className="font-semibold text-navy">{accounts.empty}</p>
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-white">
-            <table className="w-full text-left text-sm">
+          <div className="relative mt-4 overflow-x-auto rounded-xl border border-line bg-white">
+            <table className="table-stack w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-grey">
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -119,7 +119,7 @@ export default async function AccountsPage(props: PageProps<"/comptes">) {
                   return (
                     <tr
                       key={user.id}
-                      className={`border-b border-line align-top last:border-b-0 ${
+                      className={`border-b border-line align-top last:border-b-0 max-sm:px-4 ${
                         user.id === highlighted || user.id === editing?.id ? "bg-surface" : ""
                       }`}
                     >
@@ -155,7 +155,7 @@ export default async function AccountsPage(props: PageProps<"/comptes">) {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-start justify-end gap-2">
+                        <div className="flex flex-wrap items-start gap-2 sm:justify-end lg:flex-nowrap">
                           <Link
                             href={`/comptes?modifier=${user.id}${pagination.page > 1 ? `&page=${pagination.page}` : ""}`}
                             aria-label={accounts.editLabel(user.username)}

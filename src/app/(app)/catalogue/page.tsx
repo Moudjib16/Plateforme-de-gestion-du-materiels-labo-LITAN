@@ -173,7 +173,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
           {filtered ? (
             <Link
               href="/catalogue"
-              className="rounded-sm text-base font-medium text-navy underline underline-offset-4 hover:text-grey focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+              className="inline-flex min-h-11 items-center rounded-sm text-base font-medium text-navy underline underline-offset-4 hover:text-grey focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
             >
               {catalogue.reset}
             </Link>
@@ -203,7 +203,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
         </div>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-white">
-          <table className="w-full text-left text-sm">
+          <table className="table-stack w-full text-left text-sm">
             <thead>
               <tr className="border-b border-line text-grey">
                 <th scope="col" className="px-4 py-3 font-medium">
@@ -230,17 +230,17 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
               {items.map((item) => (
                 <tr
                   key={item.id}
-                  className={`border-b border-line last:border-b-0 ${item.id === created?.id ? "bg-surface" : ""}`}
+                  className={`border-b border-line last:border-b-0 max-sm:px-4 ${item.id === created?.id ? "bg-surface" : ""}`}
                 >
                   <td className="whitespace-nowrap px-4 py-3 font-mono text-navy">
                     <Link
                       href={`/materiel/${item.id}`}
-                      className="rounded-sm text-navy underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                      className="-my-3 inline-flex min-h-11 items-center rounded-sm text-navy underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
                     >
                       {item.reference}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 text-navy">{item.designation}</td>
+                  <td className="px-4 py-3 text-navy max-sm:flex-1">{item.designation}</td>
                   <td className="hidden px-4 py-3 text-navy md:table-cell">{item.category.name}</td>
                   <td className="hidden px-4 py-3 text-navy md:table-cell">
                     {item.location?.name ?? catalogue.none}
@@ -276,7 +276,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
             {pagination.page > 1 ? (
               <Link
                 href={pageHref(pagination.page - 1)}
-                className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {catalogue.previous}
               </Link>
@@ -284,7 +284,7 @@ export default async function CataloguePage(props: PageProps<"/catalogue">) {
             {pagination.page < pages ? (
               <Link
                 href={pageHref(pagination.page + 1)}
-                className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {catalogue.next}
               </Link>

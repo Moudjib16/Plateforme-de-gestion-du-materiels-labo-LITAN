@@ -55,26 +55,26 @@ export function ReturnLoanActions({ loanId, reference, designation }: Props) {
         <legend className="text-sm font-medium text-navy">
           {copy.condition} · {designation}
         </legend>
-        <div className="mt-2 flex flex-wrap gap-4 text-sm text-navy">
-          <label className="inline-flex items-center gap-2">
+        <div className="mt-1 flex flex-wrap gap-4 text-sm text-navy">
+          <label className="inline-flex min-h-11 items-center gap-2">
             <input
               type="radio"
               name={`condition-${loanId}`}
               value="GOOD"
               checked={condition === "GOOD"}
               onChange={() => setCondition("GOOD")}
-              className="h-4 w-4 accent-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+              className="size-5 accent-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
             />
             {copy.good}
           </label>
-          <label className="inline-flex items-center gap-2">
+          <label className="inline-flex min-h-11 items-center gap-2">
             <input
               type="radio"
               name={`condition-${loanId}`}
               value="BROKEN"
               checked={condition === "BROKEN"}
               onChange={() => setCondition("BROKEN")}
-              className="h-4 w-4 accent-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+              className="size-5 accent-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
             />
             {copy.broken}
           </label>
@@ -97,7 +97,7 @@ export function ReturnLoanActions({ loanId, reference, designation }: Props) {
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
       >
         {pending ? (
           <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />

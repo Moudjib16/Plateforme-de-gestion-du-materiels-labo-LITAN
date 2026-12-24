@@ -19,7 +19,7 @@ export type ComponentRow = {
 export type LocationOption = { id: string; name: string };
 
 const button =
-  "inline-flex h-9 items-center rounded-md border border-line px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex h-11 items-center rounded-md border border-line px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy disabled:cursor-not-allowed disabled:opacity-60";
 const primary =
   "inline-flex h-11 items-center rounded-md bg-orange px-4 text-base font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy";
 const input =
@@ -140,8 +140,8 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
         {rows.length === 0 ? (
           <p className="text-grey">{t.empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="-mx-1 overflow-x-auto px-1">
+            <table className="table-stack w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-line text-grey">
                   <th scope="col" className="py-2 pr-4 font-medium">{t.name}</th>
@@ -158,6 +158,7 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
                     <td className="py-2 pr-4 text-navy">{row.name}</td>
                     <td className="hidden py-2 pr-4 text-grey md:table-cell">{row.type}</td>
                     <td className="py-2 pr-4">
+                      <span className="text-grey sm:hidden">{t.stock} : </span>
                       <span className="text-navy">{row.quantity}</span>
                       {row.isLowStock ? (
                         <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-orange px-2 py-0.5 text-xs font-medium text-navy">
@@ -193,7 +194,7 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
                                 type="number"
                                 min={1}
                                 defaultValue={1}
-                                className="mt-1 h-9 w-20 rounded-md border border-grey px-2 text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                                className="mt-1 h-11 w-20 rounded-md border border-grey px-2 text-base text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
                               />
                             </div>
                             <div>
@@ -202,7 +203,7 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
                                 id={`${row.id}-reason`}
                                 name="reason"
                                 defaultValue={open.type === "IN" ? "RETURN" : "LOAN"}
-                                className="mt-1 h-9 rounded-md border border-grey px-2 text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                                className="mt-1 h-11 rounded-md border border-grey px-2 text-base text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
                               >
                                 {MOVEMENT_REASONS.map((reason) => (
                                   <option key={reason} value={reason}>{t.reasonLabels[reason]}</option>
@@ -253,7 +254,7 @@ export function ComponentManager({ rows, locations, canWrite }: Props) {
                                 type="number"
                                 min={0}
                                 defaultValue={row.minThreshold}
-                                className="mt-1 h-9 w-20 rounded-md border border-grey px-2 text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                                className="mt-1 h-11 w-20 rounded-md border border-grey px-2 text-base text-navy focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
                               />
                             </div>
                             <button type="submit" disabled={pending !== null} className={button}>

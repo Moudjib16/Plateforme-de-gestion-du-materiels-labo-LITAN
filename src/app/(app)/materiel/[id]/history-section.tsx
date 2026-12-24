@@ -174,7 +174,7 @@ export function HistorySection({
             {page > 1 ? (
               <Link
                 href={pageHref(page - 1)}
-                className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {equipmentHistory.previous}
               </Link>
@@ -182,7 +182,7 @@ export function HistorySection({
             {page < pages ? (
               <Link
                 href={pageHref(page + 1)}
-                className="rounded-md border border-line bg-white px-3 py-1.5 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+                className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 font-medium text-navy hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
               >
                 {equipmentHistory.next}
               </Link>

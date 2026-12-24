@@ -30,7 +30,7 @@ function buildHref(
  */
 export function ExportActions({ baseHref, query, compact = false }: Props) {
   const buttonClass = compact
-    ? "inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+    ? "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
     : "inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3.5 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2";
 
   return (

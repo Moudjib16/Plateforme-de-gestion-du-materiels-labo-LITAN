@@ -105,7 +105,8 @@ Un statut se lit par son libellé, pas seulement par sa couleur.
 | Champ | `h-11 border-grey`, focus `ring-2 ring-navy`, `aria-invalid:border-orange`, erreur `text-navy` dessous |
 | Carte | `border-line bg-white rounded-xl` |
 | Badge attention | `rounded-full bg-orange text-navy text-xs` ; neutre : `bg-surface text-grey` |
-| Tableau | en-tête `text-grey text-sm`, ligne `border-line`, chiffres alignés à droite |
+| Tableau | en-tête `text-grey text-sm`, ligne `border-line`, chiffres alignés à droite ; classe `table-stack` : sous 640 px chaque ligne devient un bloc, sans défilement horizontal |
+| Navigation | sous 1280 px, menu replié (`mobile-menu.tsx`) ; au-delà, liens texte sur une seule ligne. Un lien s'ajoute dans le tableau `links` de `src/app/(app)/layout.tsx` |
 | Alerte | bordure gauche `border-orange`, fond `bg-orange/10`, texte `navy`, `role="alert"` |
 
 Tout composant réutilisable vit dans `src/components/ui/`. Un second usage réel avant d'abstraire.

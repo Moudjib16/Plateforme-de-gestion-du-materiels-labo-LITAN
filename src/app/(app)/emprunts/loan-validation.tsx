@@ -86,7 +86,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
             onClick={approve}
             disabled={pending !== null}
             aria-busy={pending === "approve"}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-orange px-4 text-sm font-medium text-navy transition-opacity hover:opacity-90 disabled:cursor-progress disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
           >
             {pending === "approve" ? (
               <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -100,7 +100,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
               setError(null);
             }}
             disabled={pending !== null}
-            className="inline-flex h-10 items-center justify-center rounded-md border border-orange bg-white px-4 text-sm font-medium text-orange transition-colors hover:bg-orange/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center justify-center rounded-md border border-orange bg-white px-4 text-sm font-medium text-navy transition-colors hover:bg-orange/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
           >
             {copy.reject}
           </button>
@@ -144,7 +144,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
           type="submit"
           disabled={pending !== null}
           aria-busy={pending === "reject"}
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-orange bg-white px-4 text-sm font-medium text-orange transition-colors hover:bg-orange/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center gap-2 rounded-md border border-orange bg-white px-4 text-sm font-medium text-navy transition-colors hover:bg-orange/10 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
         >
           {pending === "reject" ? (
             <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
@@ -159,7 +159,7 @@ export function LoanValidationActions({ loanId, reference, requester }: Props) {
             setError(null);
           }}
           disabled={pending !== null}
-          className="inline-flex h-10 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy transition-colors hover:border-orange disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center rounded-md border border-line bg-white px-4 text-sm font-medium text-navy transition-colors hover:border-orange disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-offset-2"
         >
           {copy.cancel}
         </button>

@@ -13,7 +13,7 @@ export default function ErrorBoundary({ retry }: { error: Error & { digest?: str
       <button
         type="button"
         onClick={() => retry()}
-        className="mt-3 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
+        className="mt-3 inline-flex h-11 items-center rounded-md border border-line bg-white px-4 text-base font-medium text-navy transition-colors hover:border-orange focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-navy"
       >
         {app.retry}
       </button>
